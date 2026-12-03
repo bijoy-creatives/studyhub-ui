@@ -1,0 +1,1290 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>StudyHub - Learn Programming</title>
+
+    <!-- Bootstrap 5 -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+          rel="stylesheet">
+
+    <!-- Bootstrap Icons -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css"
+          rel="stylesheet">
+
+    <style>
+        :root {
+            --primary: #04aa6d;
+            --primary-dark: #059862;
+            --sidebar-bg: #f1f1f1;
+            --border-color: #e5e7eb;
+            --text-color: #282a35;
+            --header-height: 60px;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: Arial, Helvetica, sans-serif;
+            color: var(--text-color);
+            background: #ffffff;
+        }
+
+        /* HEADER */
+
+        .top-header {
+            height: var(--header-height);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 24px;
+            border-bottom: 1px solid var(--border-color);
+            background: #ffffff;
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+            gap: 16px;
+        }
+
+        .brand {
+            font-size: 25px;
+            font-weight: 700;
+            color: var(--primary);
+            text-decoration: none;
+            white-space: nowrap;
+        }
+
+        .brand span {
+            color: #282a35;
+        }
+
+        .header-menu {
+            display: flex;
+            align-items: center;
+            gap: 18px;
+            overflow-x: auto;
+            scrollbar-width: none;
+        }
+
+        .header-menu::-webkit-scrollbar {
+            display: none;
+        }
+
+        .header-menu a {
+            text-decoration: none;
+            color: #282a35;
+            font-size: 13.5px;
+            font-weight: 600;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+
+        .header-menu a:hover,
+        .header-menu a.active {
+            color: var(--primary);
+        }
+
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            flex-shrink: 0;
+        }
+
+        .header-search {
+            width: 220px;
+            border-radius: 25px;
+            border: 1px solid #d1d5db;
+            padding: 8px 15px;
+            font-size: 14px;
+            outline: none;
+        }
+
+        .header-search:focus {
+            border-color: var(--primary);
+        }
+
+        .login-btn {
+            background: var(--primary);
+            color: white !important;
+            padding: 9px 22px;
+            border-radius: 25px;
+            font-size: 14px;
+            font-weight: 600;
+            text-decoration: none;
+            display: inline-block;
+            white-space: nowrap;
+        }
+
+        .login-btn:hover {
+            background: var(--primary-dark);
+        }
+
+        /* MAIN LAYOUT */
+
+        .page-layout {
+            display: grid;
+            grid-template-columns: 270px minmax(0, 1fr) 220px;
+            min-height: calc(100vh - var(--header-height));
+        }
+
+        /* LEFT SIDEBAR */
+
+        .left-sidebar {
+            background: var(--sidebar-bg);
+            border-right: 1px solid var(--border-color);
+            overflow-y: auto;
+            height: calc(100vh - var(--header-height));
+            position: sticky;
+            top: var(--header-height);
+        }
+
+        .sidebar-heading-row {
+            padding: 20px 16px 12px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .sidebar-heading {
+            font-size: 19px;
+            font-weight: 700;
+            margin: 0;
+        }
+
+        .subject-count-badge {
+            background: #e5e7eb;
+            color: #374151;
+            font-size: 12px;
+            font-weight: 700;
+            padding: 2px 8px;
+            border-radius: 12px;
+        }
+
+        .sidebar-search {
+            padding: 0 12px 15px;
+        }
+
+        .sidebar-search input {
+            width: 100%;
+            padding: 9px 12px;
+            border: 1px solid #d1d5db;
+            border-radius: 5px;
+            font-size: 13px;
+            outline: none;
+        }
+
+        .sidebar-search input:focus {
+            border-color: var(--primary);
+        }
+
+        .navigation-list {
+            padding-bottom: 30px;
+        }
+
+        .subject-item {
+            margin-bottom: 2px;
+        }
+
+        .subject-button,
+        .module-button,
+        .topic-link {
+            display: flex;
+            align-items: center;
+            width: 100%;
+            border: none;
+            text-align: left;
+            cursor: pointer;
+            text-decoration: none;
+            color: #282a35;
+        }
+
+        /* Level 1: Subject */
+        .subject-button {
+            padding: 12px 15px;
+            font-weight: 600;
+            font-size: 14px;
+            justify-content: space-between;
+            background: transparent;
+        }
+
+        .subject-button:hover,
+        .module-button:hover,
+        .topic-link:hover {
+            background: #d9eee7;
+            color: #000;
+        }
+
+        .subject-button.active {
+            background: var(--primary);
+            color: #ffffff;
+        }
+
+        .subject-code-tag {
+            font-size: 11px;
+            font-weight: 700;
+            padding: 2px 6px;
+            border-radius: 4px;
+            background: rgba(0, 0, 0, 0.07);
+            color: inherit;
+            margin-left: 8px;
+        }
+
+        .subject-button.active .subject-code-tag {
+            background: rgba(255, 255, 255, 0.22);
+        }
+
+        /* Level 2: Module */
+        .module-list {
+            display: none;
+            background: #ffffff;
+        }
+
+        .module-list.expanded {
+            display: block;
+        }
+
+        .module-button {
+            padding: 10px 15px 10px 24px;
+            font-size: 13px;
+            font-weight: 600;
+            justify-content: space-between;
+            background: #f9fafb;
+            border-bottom: 1px solid #f3f4f6;
+            color: #1f2937;
+        }
+
+        .module-button.active-module {
+            background: #eef8f4;
+            color: var(--primary-dark);
+        }
+
+        /* Level 3: Topic */
+        .topic-list {
+            display: none;
+            background: #ffffff;
+        }
+
+        .topic-list.expanded {
+            display: block;
+        }
+
+        .topic-link {
+            padding: 9px 12px 9px 40px;
+            font-size: 13px;
+            border-left: 4px solid transparent;
+            background: #ffffff;
+            color: #374151;
+            justify-content: space-between;
+        }
+
+        .topic-link.active {
+            background: #d9eee7;
+            border-left-color: var(--primary);
+            font-weight: 600;
+            color: #000000;
+        }
+
+        .sidebar-info-msg {
+            padding: 9px 16px 9px 24px;
+            font-size: 12.5px;
+            color: #6b7280;
+            background: #ffffff;
+            border-bottom: 1px solid #f3f4f6;
+        }
+
+        .sidebar-info-msg.topic-level {
+            padding-left: 40px;
+        }
+
+        /* MAIN CONTENT */
+
+        .main-content {
+            padding: 35px 45px;
+            max-width: 920px;
+            width: 100%;
+            margin: 0 auto;
+        }
+
+        .topic-breadcrumb {
+            font-size: 13px;
+            color: #6b7280;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+
+        .topic-title {
+            font-size: 32px;
+            font-weight: 700;
+            margin-bottom: 14px;
+            color: #111827;
+        }
+
+        .topic-meta {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+            font-size: 13px;
+            color: #6b7280;
+            padding-bottom: 20px;
+            margin-bottom: 24px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .status-badge {
+            background: #d9eee7;
+            color: var(--primary-dark);
+            font-weight: 600;
+            padding: 3px 10px;
+            border-radius: 12px;
+            font-size: 12px;
+        }
+
+        .nav-buttons {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin: 24px 0;
+        }
+
+        .nav-btn {
+            background: var(--primary);
+            color: #ffffff;
+            border: none;
+            padding: 9px 18px;
+            border-radius: 5px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            text-decoration: none;
+        }
+
+        .nav-btn:hover:not(:disabled) {
+            background: var(--primary-dark);
+            color: #ffffff;
+        }
+
+        .nav-btn:disabled {
+            background: #d1d5db;
+            cursor: not-allowed;
+        }
+
+        .article-body {
+            font-size: 15.5px;
+            line-height: 1.75;
+            color: #282a35;
+        }
+
+        .article-body h2 {
+            font-size: 23px;
+            font-weight: 700;
+            margin-top: 32px;
+            margin-bottom: 12px;
+            padding-bottom: 6px;
+            border-bottom: 1px solid var(--border-color);
+            scroll-margin-top: calc(var(--header-height) + 20px);
+        }
+
+        .article-body h3 {
+            font-size: 18px;
+            font-weight: 700;
+            margin-top: 24px;
+            margin-bottom: 10px;
+            scroll-margin-top: calc(var(--header-height) + 20px);
+        }
+
+        .article-body p {
+            margin-bottom: 16px;
+        }
+
+        .article-body pre {
+            background: #f8fafc;
+            border: 1px solid var(--border-color);
+            border-left: 4px solid var(--primary);
+            padding: 14px 16px;
+            border-radius: 4px;
+            overflow-x: auto;
+            font-size: 13.5px;
+        }
+
+        .callout-box {
+            background: #ffffcc;
+            border-left: 5px solid #ffeb3b;
+            padding: 16px 20px;
+            margin: 22px 0;
+            border-radius: 0 6px 6px 0;
+            font-size: 14.5px;
+        }
+
+        .callout-box.tip {
+            background: #d9eee7;
+            border-left-color: var(--primary);
+        }
+
+        /* RIGHT SIDEBAR (ON THIS PAGE) */
+
+        .right-sidebar {
+            border-left: 1px solid var(--border-color);
+            padding: 28px 16px;
+            height: calc(100vh - var(--header-height));
+            position: sticky;
+            top: var(--header-height);
+            overflow-y: auto;
+            background: #ffffff;
+        }
+
+        .toc-title {
+            font-size: 12px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: #6b7280;
+            margin-bottom: 12px;
+        }
+
+        .toc-list {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+
+        .toc-list li {
+            margin-bottom: 8px;
+        }
+
+        .toc-list a {
+            text-decoration: none;
+            font-size: 13px;
+            color: #4b5563;
+            display: block;
+            line-height: 1.4;
+            border-left: 2px solid transparent;
+            padding-left: 8px;
+        }
+
+        .toc-list a:hover {
+            color: var(--primary);
+            border-left-color: var(--primary);
+        }
+
+        .toc-list li.toc-h3 a {
+            padding-left: 18px;
+            font-size: 12.5px;
+        }
+
+        /* RESPONSIVE */
+
+        @media (max-width: 1100px) {
+            .page-layout {
+                grid-template-columns: 260px minmax(0, 1fr);
+            }
+
+            .right-sidebar {
+                display: none;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .header-menu,
+            .header-search {
+                display: none;
+            }
+
+            .page-layout {
+                grid-template-columns: 1fr;
+            }
+
+            .left-sidebar {
+                position: static;
+                height: auto;
+                max-height: 400px;
+                border-right: none;
+                border-bottom: 1px solid var(--border-color);
+            }
+
+            .main-content {
+                padding: 24px 20px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- TOP HEADER -->
+    <header class="top-header">
+        <div class="d-flex align-items-center gap-4 overflow-hidden">
+            <a href="javascript:void(0)" class="brand" onclick="resetToAllSubjects()">Study<span>Hub</span></a>
+            <nav class="header-menu" id="headerMenu">
+                <a data-subject-id="all" class="active">All Subjects</a>
+            </nav>
+        </div>
+
+        <div class="header-actions">
+            <input type="text"
+                   id="globalSearch"
+                   class="header-search"
+                   placeholder="Search subjects, modules, topics...">
+            <a href="#login" class="login-btn">Log In</a>
+        </div>
+    </header>
+
+    <!-- MAIN 3-COLUMN LAYOUT -->
+    <div class="page-layout">
+
+        <!-- LEFT SIDEBAR: SUBJECT -> MODULE -> TOPIC -->
+        <aside class="left-sidebar">
+            <div class="sidebar-heading-row">
+                <h2 class="sidebar-heading">Curriculum</h2>
+                <span class="subject-count-badge" id="totalSubjectBadge">0</span>
+            </div>
+
+            <div class="sidebar-search">
+                <input type="text"
+                       id="sidebarSearch"
+                       placeholder="Filter subjects, modules, topics...">
+            </div>
+
+            <div class="navigation-list" id="navigationList">
+                <div class="p-3 text-muted small">
+                    <span class="spinner-border spinner-border-sm me-2" role="status"></span>
+                    Loading subjects...
+                </div>
+            </div>
+        </aside>
+
+        <!-- CENTER CONTENT -->
+        <main class="main-content">
+            <div class="topic-breadcrumb" id="topicBreadcrumb">
+                <span>StudyHub</span>
+                <i class="bi bi-chevron-right"></i>
+                <span>Subjects</span>
+            </div>
+
+            <h1 class="topic-title" id="topicTitle">Welcome to StudyHub</h1>
+
+            <div class="topic-meta">
+                <span class="status-badge" id="topicCodeBadge">READY</span>
+                <span id="topicStatusText">Select a subject, module, or topic from the left navigation pane</span>
+            </div>
+
+            <div class="nav-buttons">
+                <button class="nav-btn" id="prevBtnTop" disabled>
+                    <i class="bi bi-chevron-left"></i> Previous
+                </button>
+                <button class="nav-btn" id="nextBtnTop" disabled>
+                    Next <i class="bi bi-chevron-right"></i>
+                </button>
+            </div>
+
+            <article class="article-body" id="articleBody">
+                <p>Select any subject on the left to expand its modules and topics.</p>
+            </article>
+
+            <div class="nav-buttons pt-3 border-top">
+                <button class="nav-btn" id="prevBtnBottom" disabled>
+                    <i class="bi bi-chevron-left"></i> Previous
+                </button>
+                <button class="nav-btn" id="nextBtnBottom" disabled>
+                    Next <i class="bi bi-chevron-right"></i>
+                </button>
+            </div>
+        </main>
+
+        <!-- RIGHT SIDEBAR (ON THIS PAGE) -->
+        <aside class="right-sidebar">
+            <div class="toc-title">On This Page</div>
+            <ul class="toc-list" id="tocList">
+                <li class="text-muted small">No subsections</li>
+            </ul>
+        </aside>
+
+    </div>
+
+    <!-- Bootstrap 5 JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+    <script>
+        let API_BASE_URL = "";
+        let STORAGE_BASE_URL = "";
+
+        let subjectsList = [];
+        let activeSubjectId = null;
+        let activeModuleId = null;
+        let activeTopicId = null;
+        let headerSubjectFilter = "all";
+        let searchQuery = "";
+
+        // Expansion state sets
+        const expandedSubjectIds = new Set();
+        const expandedModuleIds = new Set();
+
+        // In-memory caches
+        const modulesCache = {};        // { [subjectId]: Array }
+        const loadingModules = new Set();
+
+        const topicsCache = {};         // { [moduleId]: Array }
+        const loadingTopics = new Set();
+
+        const topicDetailCache = {};    // { [topicId]: Object }
+
+        function escapeHtml(value) {
+            return String(value ?? "")
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#039;");
+        }
+
+        function extractList(data, candidateKeys) {
+            if (Array.isArray(data)) return data;
+            if (data && typeof data === "object") {
+                for (const key of candidateKeys) {
+                    if (Array.isArray(data[key])) return data[key];
+                }
+            }
+            return [];
+        }
+
+        function getDisplayName(item) {
+            return item?.title || item?.name || item?.code || "Untitled";
+        }
+
+        async function fetchWithTimeout(url, timeoutMs = 5000) {
+            const controller = new AbortController();
+            const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
+            try {
+                const response = await fetch(url, {
+                    method: "GET",
+                    headers: { "Accept": "application/json" },
+                    signal: controller.signal
+                });
+                clearTimeout(timeoutId);
+                return response;
+            } catch (error) {
+                clearTimeout(timeoutId);
+                throw error;
+            }
+        }
+
+        function normalizeBaseUrl(value, name) {
+            if (typeof value !== "string" || !value.trim()) {
+                throw new Error(`Missing or invalid ${name} in url.json`);
+            }
+
+            const url = new URL(value.trim(), window.location.href);
+            if (url.protocol !== "http:" && url.protocol !== "https:") {
+                throw new Error(`${name} in url.json must use HTTP or HTTPS`);
+            }
+            return url.href.replace(/\/+$/, "");
+        }
+
+        async function initializeApp() {
+            const navList = document.getElementById("navigationList");
+            navList.innerHTML = `
+                <div class="p-3 text-muted small">
+                    <span class="spinner-border spinner-border-sm me-2" role="status"></span>
+                    Loading configuration...
+                </div>
+            `;
+
+            try {
+                const response = await fetchWithTimeout("./url.json");
+                if (!response.ok) {
+                    throw new Error(`Could not load url.json: HTTP ${response.status} (${response.statusText})`);
+                }
+
+                const config = await response.json();
+                API_BASE_URL = normalizeBaseUrl(config.apiBaseUrl, "apiBaseUrl");
+                STORAGE_BASE_URL = normalizeBaseUrl(config.storageBaseUrl, "storageBaseUrl");
+                await fetchSubjects();
+            } catch (error) {
+                console.error("Failed to load URL configuration:", error);
+                navList.innerHTML = `
+                    <div class="p-3">
+                        <div class="alert alert-danger small mb-2">
+                            <strong>Failed to load configuration</strong><br>
+                            ${escapeHtml(error.message)}. Make sure url.json is valid and served with the app.
+                        </div>
+                        <button type="button" class="btn btn-sm btn-outline-success w-100" onclick="initializeApp()">
+                            <i class="bi bi-arrow-clockwise me-1"></i> Retry
+                        </button>
+                    </div>
+                `;
+            }
+        }
+
+        // 1. FETCH ALL SUBJECTS
+        async function fetchSubjects() {
+            const navList = document.getElementById("navigationList");
+            navList.innerHTML = `
+                <div class="p-3 text-muted small">
+                    <span class="spinner-border spinner-border-sm me-2" role="status"></span>
+                    Loading subjects...
+                </div>
+            `;
+
+            try {
+                const response = await fetchWithTimeout(`${API_BASE_URL}/subjects`);
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status} (${response.statusText})`);
+                }
+
+                const contentType = response.headers.get("content-type") || "";
+                if (!contentType.includes("application/json")) {
+                    throw new Error("Expected JSON but received HTML (check Spring Security login redirect)");
+                }
+
+                const data = await response.json();
+                subjectsList = extractList(data, ["subjects", "data"]);
+
+                const totalCount = typeof data.totalSubject === "number"
+                    ? data.totalSubject
+                    : subjectsList.length;
+
+                document.getElementById("totalSubjectBadge").textContent = totalCount;
+
+                renderHeaderMenu();
+                renderSidebar();
+
+                if (subjectsList.length > 0) {
+                    await handleSubjectClick(subjectsList[0], true);
+                } else {
+                    navList.innerHTML = `<div class="p-3 text-muted small">No subjects available.</div>`;
+                }
+            } catch (error) {
+                const reason = error.name === "AbortError"
+                    ? "Request timed out after 5s (check if port 8080 is running)"
+                    : `${error.message} (check CORS / port 8080 in DevTools Console)`;
+
+                console.error("Failed to fetch subjects:", error);
+                navList.innerHTML = `
+                    <div class="p-3">
+                        <div class="alert alert-danger small mb-2">
+                            <strong>Failed to load subjects</strong><br>
+                            ${escapeHtml(reason)}
+                        </div>
+                        <button type="button" class="btn btn-sm btn-outline-success w-100" onclick="fetchSubjects()">
+                            <i class="bi bi-arrow-clockwise me-1"></i> Retry
+                        </button>
+                    </div>
+                `;
+            }
+        }
+
+        // 2. FETCH MODULES FOR A SUBJECT
+        async function fetchModulesForSubject(subjectId) {
+            if (modulesCache[subjectId] || loadingModules.has(subjectId)) {
+                return modulesCache[subjectId] || [];
+            }
+
+            loadingModules.add(subjectId);
+            renderSidebar();
+
+            try {
+                const response = await fetchWithTimeout(`${API_BASE_URL}/subjects/${subjectId}/modules`);
+                if (!response.ok) {
+                    modulesCache[subjectId] = [];
+                } else {
+                    const data = await response.json();
+                    const modules = extractList(data, ["modules", "data"]);
+                    modulesCache[subjectId] = modules;
+
+                    // If backend already embeds topics inside each module DTO, cache them immediately
+                    modules.forEach(mod => {
+                        if (Array.isArray(mod.topics)) {
+                            topicsCache[mod.id] = mod.topics;
+                        }
+                    });
+                }
+            } catch (error) {
+                console.warn(`Could not fetch modules for subject ${subjectId}:`, error);
+                modulesCache[subjectId] = [];
+            } finally {
+                loadingModules.delete(subjectId);
+                renderSidebar();
+            }
+
+            return modulesCache[subjectId];
+        }
+
+        // 3. FETCH TOPICS FOR A MODULE
+        async function fetchTopicsForModule(moduleId) {
+            if (topicsCache[moduleId] || loadingTopics.has(moduleId)) {
+                return topicsCache[moduleId] || [];
+            }
+
+            loadingTopics.add(moduleId);
+            renderSidebar();
+
+            try {
+                const response = await fetchWithTimeout(`${API_BASE_URL}/modules/${moduleId}/topics`);
+                if (!response.ok) {
+                    topicsCache[moduleId] = [];
+                } else {
+                    const data = await response.json();
+                    topicsCache[moduleId] = extractList(data, ["topics", "data"]);
+                }
+            } catch (error) {
+                console.warn(`Could not fetch topics for module ${moduleId}:`, error);
+                topicsCache[moduleId] = [];
+            } finally {
+                loadingTopics.delete(moduleId);
+                renderSidebar();
+            }
+
+            return topicsCache[moduleId];
+        }
+
+        // 4. HANDLE SUBJECT CLICK
+        async function handleSubjectClick(subject, autoOpenFirstModule = false) {
+            const wasExpanded = expandedSubjectIds.has(subject.id);
+
+            if (activeSubjectId === subject.id && wasExpanded && !autoOpenFirstModule) {
+                expandedSubjectIds.delete(subject.id);
+                renderSidebar();
+                return;
+            }
+
+            expandedSubjectIds.add(subject.id);
+            activeSubjectId = subject.id;
+            activeModuleId = null;
+            activeTopicId = null;
+
+            updateBreadcrumb([subject.name]);
+            document.getElementById("topicTitle").textContent = subject.name;
+            document.getElementById("topicCodeBadge").textContent = `SUBJECT • ${subject.code}`;
+            document.getElementById("topicStatusText").textContent = `Subject ID: ${subject.id}`;
+            document.getElementById("articleBody").innerHTML = `
+                <p>Browse modules and structured study topics under <strong>${escapeHtml(subject.name)}</strong> (<code>${escapeHtml(subject.code)}</code>).</p>
+                <h2>Modules</h2>
+                <p>Select a module from the left curriculum tree to view its topics.</p>
+            `;
+            buildTableOfContents();
+            updatePrevNextButtons();
+            renderSidebar();
+
+            const modules = await fetchModulesForSubject(subject.id);
+
+            if (autoOpenFirstModule && modules.length > 0) {
+                await handleModuleClick(subject, modules[0], true);
+            }
+        }
+
+        // 5. HANDLE MODULE CLICK
+        async function handleModuleClick(subject, mod, autoOpenFirstTopic = false) {
+            const wasExpanded = expandedModuleIds.has(mod.id);
+
+            if (activeModuleId === mod.id && wasExpanded && !autoOpenFirstTopic && activeTopicId === null) {
+                expandedModuleIds.delete(mod.id);
+                renderSidebar();
+                return;
+            }
+
+            expandedSubjectIds.add(subject.id);
+            expandedModuleIds.add(mod.id);
+            activeSubjectId = subject.id;
+            activeModuleId = mod.id;
+
+            const modName = getDisplayName(mod);
+
+            if (!autoOpenFirstTopic) {
+                activeTopicId = null;
+                updateBreadcrumb([subject.name, modName]);
+                document.getElementById("topicTitle").textContent = modName;
+                document.getElementById("topicCodeBadge").textContent = mod.code ? `MODULE • ${mod.code}` : `MODULE`;
+                document.getElementById("topicStatusText").textContent =
+                    mod.description ? mod.description : `Module under ${subject.name}`;
+                document.getElementById("articleBody").innerHTML = `
+                    <p>${escapeHtml(mod.description || `Explore topics inside ${modName}.`)}</p>
+                    <h2>Topics</h2>
+                    <p>Select any topic under <strong>${escapeHtml(modName)}</strong> in the left sidebar to read the full lesson.</p>
+                `;
+                buildTableOfContents();
+                updatePrevNextButtons();
+            }
+
+            renderSidebar();
+
+            const topics = await fetchTopicsForModule(mod.id);
+
+            if (autoOpenFirstTopic && topics.length > 0) {
+                await selectTopic(subject, mod, topics[0]);
+            }
+        }
+
+        // 6. SELECT TOPIC & LOAD TOPIC CONTENT
+        async function selectTopic(subject, mod, topic) {
+            expandedSubjectIds.add(subject.id);
+            expandedModuleIds.add(mod.id);
+
+            activeSubjectId = subject.id;
+            activeModuleId = mod.id;
+            activeTopicId = topic.id;
+
+            const modName = getDisplayName(mod);
+            const topicName = getDisplayName(topic);
+
+            updateBreadcrumb([subject.name, modName, topicName]);
+            document.getElementById("topicTitle").textContent = topicName;
+            document.getElementById("topicCodeBadge").textContent = topic.status || "PUBLISHED";
+            document.getElementById("topicStatusText").textContent =
+                topic.updatedAt ? `Updated: ${topic.updatedAt}` : `Topic ID: ${topic.id}`;
+
+            const articleBody = document.getElementById("articleBody");
+            articleBody.innerHTML = `
+                <div class="text-muted small py-3">
+                    <span class="spinner-border spinner-border-sm me-2" role="status"></span>
+                    Loading topic content...
+                </div>
+            `;
+
+            renderSidebar();
+            updatePrevNextButtons();
+
+            // Fetch detailed topic content if not already cached
+            let detail = topicDetailCache[topic.id];
+            if (!detail) {
+                try {
+                    const res = await fetchWithTimeout(`${API_BASE_URL}/topics/${topic.id}`);
+                    if (res.ok) {
+                        const data = await res.json();
+                        detail = data.topic || data.data || data;
+                        topicDetailCache[topic.id] = detail;
+                    }
+                } catch (err) {
+                    console.warn(`Topic detail fetch skipped for topic ${topic.id}:`, err);
+                }
+            }
+
+            const resolved = detail || topic;
+            if (resolved.version) {
+                document.getElementById("topicCodeBadge").textContent =
+                    `v${resolved.version} • ${resolved.status || "PUBLISHED"}`;
+            }
+
+            const htmlContent = resolved.content || resolved.body || resolved.htmlContent;
+            if (htmlContent) {
+                articleBody.innerHTML = htmlContent;
+            } else {
+                articleBody.innerHTML = `
+                    <p>${escapeHtml(resolved.summary || resolved.description || `Study notes for ${topicName}.`)}</p>
+                    <div class="callout-box tip">
+                        <strong>Ready for Content:</strong> Publish content to <code>topic_content</code> for Topic ID <code>${escapeHtml(topic.id)}</code> to display full formatted notes here.
+                    </div>
+                `;
+            }
+
+            buildTableOfContents();
+            window.scrollTo({ top: 0, behavior: "smooth" });
+        }
+
+        function resetToAllSubjects() {
+            headerSubjectFilter = "all";
+            searchQuery = "";
+            document.getElementById("sidebarSearch").value = "";
+            document.getElementById("globalSearch").value = "";
+            renderHeaderMenu();
+            renderSidebar();
+        }
+
+        function renderHeaderMenu() {
+            const headerMenu = document.getElementById("headerMenu");
+            headerMenu.innerHTML = "";
+
+            const allLink = document.createElement("a");
+            allLink.textContent = "All Subjects";
+            allLink.dataset.subjectId = "all";
+            if (headerSubjectFilter === "all") allLink.classList.add("active");
+            allLink.addEventListener("click", (e) => {
+                e.preventDefault();
+                headerSubjectFilter = "all";
+                renderHeaderMenu();
+                renderSidebar();
+            });
+            headerMenu.appendChild(allLink);
+
+            subjectsList.forEach(subject => {
+                const link = document.createElement("a");
+                link.textContent = subject.name;
+                link.dataset.subjectId = String(subject.id);
+                if (String(headerSubjectFilter) === String(subject.id)) {
+                    link.classList.add("active");
+                }
+                link.addEventListener("click", (e) => {
+                    e.preventDefault();
+                    headerSubjectFilter = String(subject.id);
+                    renderHeaderMenu();
+                    handleSubjectClick(subject, true);
+                });
+                headerMenu.appendChild(link);
+            });
+        }
+
+        // RENDER 3-LEVEL LEFT PANEL (SUBJECTS -> MODULES -> TOPICS)
+        function renderSidebar() {
+            const navList = document.getElementById("navigationList");
+            navList.innerHTML = "";
+
+            const query = searchQuery.trim().toLowerCase();
+
+            const filteredSubjects = subjectsList.filter(subject => {
+                if (headerSubjectFilter !== "all" && String(subject.id) !== String(headerSubjectFilter)) {
+                    return false;
+                }
+                if (!query) return true;
+
+                const subjectMatches =
+                    subject.name.toLowerCase().includes(query) ||
+                    subject.code.toLowerCase().includes(query);
+
+                const cachedModules = modulesCache[subject.id] || [];
+                const moduleOrTopicMatches = cachedModules.some(mod => {
+                    if (getDisplayName(mod).toLowerCase().includes(query)) return true;
+                    const cachedTopics = topicsCache[mod.id] || [];
+                    return cachedTopics.some(t => getDisplayName(t).toLowerCase().includes(query));
+                });
+
+                return subjectMatches || moduleOrTopicMatches;
+            });
+
+            if (filteredSubjects.length === 0) {
+                navList.innerHTML = `<div class="p-3 text-muted small">No matching items found.</div>`;
+                return;
+            }
+
+            filteredSubjects.forEach(subject => {
+                const isSubjectActive = subject.id === activeSubjectId;
+                const isSubjectExpanded = expandedSubjectIds.has(subject.id) || Boolean(query);
+
+                const subjectItem = document.createElement("div");
+                subjectItem.className = "subject-item";
+
+                const subjectBtn = document.createElement("button");
+                subjectBtn.type = "button";
+                subjectBtn.className = "subject-button" + (isSubjectActive ? " active" : "");
+                subjectBtn.innerHTML = `
+                    <span class="d-flex align-items-center">
+                        <span>${escapeHtml(subject.name)}</span>
+                        <span class="subject-code-tag">${escapeHtml(subject.code)}</span>
+                    </span>
+                    <i class="bi ${isSubjectExpanded ? "bi-chevron-down" : "bi-chevron-right"}"></i>
+                `;
+                subjectBtn.addEventListener("click", () => handleSubjectClick(subject, false));
+
+                const moduleList = document.createElement("div");
+                moduleList.className = "module-list" + (isSubjectExpanded ? " expanded" : "");
+
+                if (isSubjectExpanded) {
+                    if (loadingModules.has(subject.id)) {
+                        moduleList.innerHTML = `
+                            <div class="sidebar-info-msg">
+                                <span class="spinner-border spinner-border-sm me-1"></span> Loading modules...
+                            </div>
+                        `;
+                    } else if (modulesCache[subject.id]) {
+                        renderModules(subject, modulesCache[subject.id], moduleList, query);
+                    }
+                }
+
+                subjectItem.appendChild(subjectBtn);
+                subjectItem.appendChild(moduleList);
+                navList.appendChild(subjectItem);
+            });
+        }
+
+        function renderModules(subject, modules, container, query) {
+            container.innerHTML = "";
+
+            const visibleModules = !query
+                ? modules
+                : modules.filter(mod => {
+                    const modMatches = getDisplayName(mod).toLowerCase().includes(query);
+                    const subMatches = subject.name.toLowerCase().includes(query) || subject.code.toLowerCase().includes(query);
+                    const topicMatches = (topicsCache[mod.id] || []).some(t =>
+                        getDisplayName(t).toLowerCase().includes(query)
+                    );
+                    return modMatches || subMatches || topicMatches;
+                });
+
+            if (visibleModules.length === 0) {
+                container.innerHTML = `<div class="sidebar-info-msg">No modules added yet</div>`;
+                return;
+            }
+
+            visibleModules.forEach(mod => {
+                const isModActive = mod.id === activeModuleId;
+                const isModExpanded = expandedModuleIds.has(mod.id) || Boolean(query);
+
+                const modBtn = document.createElement("button");
+                modBtn.type = "button";
+                modBtn.className = "module-button" + (isModActive ? " active-module" : "");
+                modBtn.innerHTML = `
+                    <span>${escapeHtml(getDisplayName(mod))}</span>
+                    <i class="bi ${isModExpanded ? "bi-chevron-down" : "bi-chevron-right"}"></i>
+                `;
+                modBtn.addEventListener("click", (e) => {
+                    e.stopPropagation();
+                    handleModuleClick(subject, mod, false);
+                });
+
+                const topicList = document.createElement("div");
+                topicList.className = "topic-list" + (isModExpanded ? " expanded" : "");
+
+                if (isModExpanded) {
+                    if (loadingTopics.has(mod.id)) {
+                        topicList.innerHTML = `
+                            <div class="sidebar-info-msg topic-level">
+                                <span class="spinner-border spinner-border-sm me-1"></span> Loading topics...
+                            </div>
+                        `;
+                    } else if (topicsCache[mod.id]) {
+                        renderTopics(subject, mod, topicsCache[mod.id], topicList, query);
+                    }
+                }
+
+                container.appendChild(modBtn);
+                container.appendChild(topicList);
+            });
+        }
+
+        function renderTopics(subject, mod, topics, container, query) {
+            container.innerHTML = "";
+
+            const visibleTopics = !query
+                ? topics
+                : topics.filter(t => {
+                    const tMatch = getDisplayName(t).toLowerCase().includes(query);
+                    const mMatch = getDisplayName(mod).toLowerCase().includes(query);
+                    const sMatch = subject.name.toLowerCase().includes(query) || subject.code.toLowerCase().includes(query);
+                    return tMatch || mMatch || sMatch;
+                });
+
+            if (visibleTopics.length === 0) {
+                container.innerHTML = `<div class="sidebar-info-msg topic-level">No topics added yet</div>`;
+                return;
+            }
+
+            visibleTopics.forEach(topic => {
+                const topicLink = document.createElement("a");
+                topicLink.href = `#topic-${topic.id}`;
+                topicLink.className = "topic-link" + (topic.id === activeTopicId ? " active" : "");
+                topicLink.innerHTML = `<span>${escapeHtml(getDisplayName(topic))}</span>`;
+
+                topicLink.addEventListener("click", (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    selectTopic(subject, mod, topic);
+                });
+
+                container.appendChild(topicLink);
+            });
+        }
+
+        function updateBreadcrumb(segments) {
+            const breadcrumb = document.getElementById("topicBreadcrumb");
+            breadcrumb.innerHTML = segments
+                .map(seg => `<span>${escapeHtml(seg)}</span>`)
+                .join(`<i class="bi bi-chevron-right"></i>`);
+        }
+
+        function updatePrevNextButtons() {
+            const prevBtns = [document.getElementById("prevBtnTop"), document.getElementById("prevBtnBottom")];
+            const nextBtns = [document.getElementById("nextBtnTop"), document.getElementById("nextBtnBottom")];
+
+            // Navigate across topics within the active module if a topic is selected
+            if (activeModuleId && Array.isArray(topicsCache[activeModuleId])) {
+                const topics = topicsCache[activeModuleId];
+                const idx = topics.findIndex(t => t.id === activeTopicId);
+                const subject = subjectsList.find(s => s.id === activeSubjectId);
+                const mod = (modulesCache[activeSubjectId] || []).find(m => m.id === activeModuleId);
+
+                if (idx !== -1 && subject && mod) {
+                    const prevTopic = idx > 0 ? topics[idx - 1] : null;
+                    const nextTopic = idx < topics.length - 1 ? topics[idx + 1] : null;
+
+                    prevBtns.forEach(b => {
+                        b.disabled = !prevTopic;
+                        b.onclick = prevTopic ? () => selectTopic(subject, mod, prevTopic) : null;
+                    });
+                    nextBtns.forEach(b => {
+                        b.disabled = !nextTopic;
+                        b.onclick = nextTopic ? () => selectTopic(subject, mod, nextTopic) : null;
+                    });
+                    return;
+                }
+            }
+
+            // Otherwise navigate across subjects
+            const subIdx = subjectsList.findIndex(s => s.id === activeSubjectId);
+            const prevSub = subIdx > 0 ? subjectsList[subIdx - 1] : null;
+            const nextSub = subIdx !== -1 && subIdx < subjectsList.length - 1 ? subjectsList[subIdx + 1] : null;
+
+            prevBtns.forEach(b => {
+                b.disabled = !prevSub;
+                b.onclick = prevSub ? () => handleSubjectClick(prevSub, true) : null;
+            });
+            nextBtns.forEach(b => {
+                b.disabled = !nextSub;
+                b.onclick = nextSub ? () => handleSubjectClick(nextSub, true) : null;
+            });
+        }
+
+        function buildTableOfContents() {
+            const tocList = document.getElementById("tocList");
+            tocList.innerHTML = "";
+
+            const headings = document.querySelectorAll("#articleBody h2, #articleBody h3");
+            if (headings.length === 0) {
+                tocList.innerHTML = `<li class="text-muted small">No subsections</li>`;
+                return;
+            }
+
+            headings.forEach((heading, idx) => {
+                if (!heading.id) {
+                    heading.id = `section-${idx}`;
+                }
+                const li = document.createElement("li");
+                if (heading.tagName.toLowerCase() === "h3") {
+                    li.className = "toc-h3";
+                }
+
+                const link = document.createElement("a");
+                link.href = `#${heading.id}`;
+                link.textContent = heading.textContent;
+                li.appendChild(link);
+                tocList.appendChild(li);
+            });
+        }
+
+        document.getElementById("sidebarSearch").addEventListener("input", (e) => {
+            searchQuery = e.target.value;
+            document.getElementById("globalSearch").value = searchQuery;
+            renderSidebar();
+        });
+
+        document.getElementById("globalSearch").addEventListener("input", (e) => {
+            searchQuery = e.target.value;
+            document.getElementById("sidebarSearch").value = searchQuery;
+            renderSidebar();
+        });
+
+        document.addEventListener("DOMContentLoaded", initializeApp);
+    </script>
+</body>
+
+</html>
