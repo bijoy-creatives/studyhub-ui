@@ -1,4 +1,5 @@
 {
   "apiBaseUrl": "http://localhost:8080/studyhub",
-  "storageBaseUrl": "http://localhost:8080"
+  "storageBaseUrl": "http://localhost:8080",
+  "modulesBaseUrl": "http://localhost:8080/studyhub/subjects"
 }

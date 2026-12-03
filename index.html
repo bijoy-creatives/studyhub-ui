@@ -620,6 +620,7 @@
     <script>
         let API_BASE_URL = "";
         let STORAGE_BASE_URL = "";
+        let MODULES_BASE_URL = "";
 
         let subjectsList = [];
         let activeSubjectId = null;
@@ -711,6 +712,7 @@
                 const config = await response.json();
                 API_BASE_URL = normalizeBaseUrl(config.apiBaseUrl, "apiBaseUrl");
                 STORAGE_BASE_URL = normalizeBaseUrl(config.storageBaseUrl, "storageBaseUrl");
+                MODULES_BASE_URL = normalizeBaseUrl(config.modulesBaseUrl, "modulesBaseUrl");
                 await fetchSubjects();
             } catch (error) {
                 console.error("Failed to load URL configuration:", error);
@@ -796,7 +798,9 @@
             renderSidebar();
 
             try {
-                const response = await fetchWithTimeout(`${API_BASE_URL}/subjects/${subjectId}/modules`);
+                const response = await fetchWithTimeout(
+                    `${MODULES_BASE_URL}/${encodeURIComponent(subjectId)}/modules`
+                );
                 if (!response.ok) {
                     modulesCache[subjectId] = [];
                 } else {
