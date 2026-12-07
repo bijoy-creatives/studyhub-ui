@@ -126,6 +126,24 @@
             background: var(--primary-dark);
         }
 
+        .manage-menu .btn {
+            border-color: var(--primary);
+            color: var(--primary-dark);
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        .manage-menu .btn:hover,
+        .manage-menu .btn:focus {
+            background: #e8f7f1;
+            color: var(--primary-dark);
+        }
+
+        .manage-menu .dropdown-item {
+            padding: 9px 14px;
+            font-size: 14px;
+        }
+
         /* MAIN LAYOUT */
 
         .page-layout {
@@ -538,6 +556,18 @@
                    id="globalSearch"
                    class="header-search"
                    placeholder="Search subjects, modules, topics...">
+            <div class="dropdown manage-menu">
+                <button class="btn btn-outline-success dropdown-toggle" type="button"
+                        id="manageMenuButton" data-bs-toggle="dropdown" aria-expanded="false">
+                    <i class="bi bi-gear me-1" aria-hidden="true"></i> Manage
+                </button>
+                <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="manageMenuButton">
+                    <li><h6 class="dropdown-header">Create curriculum item</h6></li>
+                    <li><a class="dropdown-item" href="subject/form.html">Subject</a></li>
+                    <li><a class="dropdown-item" href="module/form.html">Module</a></li>
+                    <li><a class="dropdown-item" href="topic/form.html">Topic</a></li>
+                </ul>
+            </div>
             <a href="#login" class="login-btn">Log In</a>
         </div>
     </header>
@@ -910,7 +940,8 @@
                 activeTopicId = null;
                 updateBreadcrumb([subject.name, modName]);
                 document.getElementById("topicTitle").textContent = modName;
-                document.getElementById("topicCodeBadge").textContent = mod.code ? `MODULE • ${mod.code}` : `MODULE`;
+                const moduleCode = mod.moduleCode || mod.code;
+                document.getElementById("topicCodeBadge").textContent = moduleCode ? `MODULE • ${moduleCode}` : `MODULE`;
                 document.getElementById("topicStatusText").textContent =
                     mod.description ? mod.description : `Module under ${subject.name}`;
                 document.getElementById("articleBody").innerHTML = `

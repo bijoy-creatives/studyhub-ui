@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manage Subject | StudyHub</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #04aa6d;
+            --primary-dark: #059862;
+            --text-color: #282a35;
+            --border-color: #e5e7eb;
+            --muted-color: #6b7280;
+        }
+
+        body {
+            margin: 0;
+            background: #f8faf9;
+            color: var(--text-color);
+            font-family: Arial, Helvetica, sans-serif;
+        }
+
+        .top-header {
+            min-height: 60px;
+            padding: 0 24px;
+            display: flex;
+            align-items: center;
+            border-bottom: 1px solid var(--border-color);
+            background: #fff;
+        }
+
+        .brand {
+            color: var(--primary);
+            font-size: 24px;
+            font-weight: 700;
+            text-decoration: none;
+        }
+
+        .brand span {
+            color: var(--text-color);
+        }
+
+        .page-content {
+            max-width: 860px;
+            margin: 0 auto;
+            padding: 40px 20px;
+        }
+
+        .eyebrow {
+            color: var(--primary-dark);
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: .08em;
+            text-transform: uppercase;
+        }
+
+        .page-title {
+            margin: 6px 0 8px;
+            font-size: clamp(26px, 4vw, 34px);
+            font-weight: 700;
+        }
+
+        .page-description {
+            color: var(--muted-color);
+        }
+
+        .form-card {
+            margin-top: 26px;
+            padding: 28px;
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            background: #fff;
+            box-shadow: 0 8px 24px rgb(40 42 53 / 5%);
+        }
+
+        .mode-switch {
+            display: inline-flex;
+            gap: 4px;
+            padding: 4px;
+            border-radius: 8px;
+            background: #f1f5f3;
+        }
+
+        .mode-button {
+            padding: 9px 14px;
+            border: 0;
+            border-radius: 6px;
+            background: transparent;
+            color: #4b5563;
+            font-weight: 600;
+        }
+
+        .mode-button.active {
+            background: #fff;
+            color: var(--primary-dark);
+            box-shadow: 0 1px 3px rgb(0 0 0 / 12%);
+        }
+
+        .form-label {
+            font-weight: 600;
+        }
+
+        .form-control,
+        .form-select {
+            min-height: 44px;
+            border-color: #d1d5db;
+        }
+
+        .form-control:focus,
+        .form-select:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 .2rem rgb(4 170 109 / 15%);
+        }
+
+        .form-text,
+        .help-note {
+            color: var(--muted-color);
+        }
+
+        .btn-primary {
+            border-color: var(--primary);
+            background: var(--primary);
+        }
+
+        .btn-primary:hover,
+        .btn-primary:focus {
+            border-color: var(--primary-dark);
+            background: var(--primary-dark);
+        }
+
+        .preview-card {
+            display: none;
+            margin-top: 20px;
+        }
+
+        .preview-card.visible {
+            display: block;
+        }
+
+        .preview-card pre {
+            margin: 0;
+            padding: 16px;
+            overflow-x: auto;
+            border-radius: 8px;
+            background: #f3f4f6;
+            color: #111827;
+            font-size: 13px;
+        }
+
+        @media (max-width: 576px) {
+            .form-card {
+                padding: 20px;
+            }
+
+            .top-header {
+                padding: 0 16px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header class="top-header">
+        <a class="brand" href="../index.html" aria-label="StudyHub home">Study<span>Hub</span></a>
+    </header>
+
+    <main class="page-content">
+        <div class="eyebrow">Curriculum management</div>
+        <h1 class="page-title" id="pageTitle">Create a subject</h1>
+        <p class="page-description">Add a subject to your StudyHub curriculum or edit an existing subject.</p>
+
+        <section class="form-card" aria-labelledby="pageTitle">
+            <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3 mb-4">
+                <div>
+                    <h2 class="h5 mb-1">Subject details</h2>
+                    <p class="help-note small mb-0">Enter the subject code, display name, and its order in the curriculum.</p>
+                </div>
+                <div class="mode-switch" role="group" aria-label="Subject form mode">
+                    <button class="mode-button active" id="createModeButton" type="button" aria-pressed="true">Create new</button>
+                    <button class="mode-button" id="editModeButton" type="button" aria-pressed="false">Edit existing</button>
+                </div>
+            </div>
+
+            <div class="mb-4" id="existingSubjectGroup" hidden>
+                <label class="form-label" for="existingSubject">Choose a subject to edit</label>
+                <select class="form-select" id="existingSubject"></select>
+            </div>
+
+            <form id="subjectForm">
+                <div class="row g-3">
+                    <div class="col-12">
+                        <label class="form-label" for="subjectCode">Subject code</label>
+                        <input class="form-control" id="subjectCode" name="subjectCode" type="text"
+                               placeholder="e.g. PROGRAMMING-CONCEPTS" autocomplete="off" required>
+                        <div class="form-text">Use a unique code, usually uppercase with hyphens.</div>
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label" for="name">Subject name</label>
+                        <input class="form-control" id="name" name="name" type="text"
+                               placeholder="e.g. Programming Concepts" required>
+                    </div>
+                    <div class="col-12 col-sm-6">
+                        <label class="form-label" for="displayOrder">Display order</label>
+                        <input class="form-control" id="displayOrder" name="displayOrder" type="number"
+                               min="1" step="1" placeholder="e.g. 1" required>
+                        <div class="form-text">Subjects are displayed in ascending order.</div>
+                    </div>
+                </div>
+
+                <div class="d-flex flex-column flex-sm-row justify-content-end gap-2 mt-4">
+                    <button class="btn btn-outline-secondary" id="resetButton" type="button">Clear form</button>
+                    <button class="btn btn-primary px-4" id="submitButton" type="submit" disabled>
+                        <i class="bi bi-check2-circle me-1" aria-hidden="true"></i>
+                        <span id="submitLabel">Loading API...</span>
+                    </button>
+                </div>
+            </form>
+
+            <div class="alert alert-info mt-4 mb-0" role="note">
+                New subjects are saved through the REST API. Editing existing subjects is not connected yet.
+            </div>
+            <div class="alert mt-3 mb-0" id="formStatus" role="status" aria-live="polite" hidden></div>
+        </section>
+
+    </main>
+
+    <script>
+        const subjects = [
+            { subjectCode: "PROGRAMMING-CONCEPTS", name: "Programming Concepts", displayOrder: 1 },
+            { subjectCode: "TECH-EVOLUTION", name: "Technology Evolution", displayOrder: 2 },
+            { subjectCode: "JAVA", name: "Java", displayOrder: 3 },
+            { subjectCode: "SPRING", name: "Spring Framework", displayOrder: 4 },
+            { subjectCode: "DATABASE", name: "Databases", displayOrder: 5 },
+            { subjectCode: "MICROSERVICES", name: "Microservices", displayOrder: 6 },
+            { subjectCode: "SYSTEM-DESIGN", name: "System Design", displayOrder: 7 },
+            { subjectCode: "SOFTWARE-ARCH", name: "Software Architecture", displayOrder: 8 },
+            { subjectCode: "CLOUD", name: "Cloud", displayOrder: 9 },
+            { subjectCode: "DEVOPS", name: "DevOps", displayOrder: 10 },
+            { subjectCode: "SECURITY", name: "Security", displayOrder: 11 },
+            { subjectCode: "NETWORKING", name: "Networking", displayOrder: 12 },
+            { subjectCode: "TOOLS", name: "Tools & Platforms", displayOrder: 13 }
+        ];
+
+        const form = document.getElementById("subjectForm");
+        const codeInput = document.getElementById("subjectCode");
+        const nameInput = document.getElementById("name");
+        const orderInput = document.getElementById("displayOrder");
+        const picker = document.getElementById("existingSubject");
+        const pickerGroup = document.getElementById("existingSubjectGroup");
+        const createButton = document.getElementById("createModeButton");
+        const editButton = document.getElementById("editModeButton");
+        const submitButton = document.getElementById("submitButton");
+        const formStatus = document.getElementById("formStatus");
+        let mode = "create";
+        let API_BASE_URL = "";
+
+        function showStatus(message, type) {
+            formStatus.textContent = message;
+            formStatus.className = `alert alert-${type} mt-3 mb-0`;
+            formStatus.hidden = false;
+        }
+
+        function normalizeBaseUrl(value, name) {
+            if (typeof value !== "string" || !value.trim()) {
+                throw new Error(`Missing or invalid ${name} in url.json`);
+            }
+            const url = new URL(value.trim(), window.location.href);
+            if (url.protocol !== "http:" && url.protocol !== "https:") {
+                throw new Error(`${name} in url.json must use HTTP or HTTPS`);
+            }
+            return url.href.replace(/\/+$/, "");
+        }
+
+        async function readApiError(response) {
+            const body = await response.text();
+            if (!body) return `HTTP ${response.status} (${response.statusText})`;
+            try {
+                const data = JSON.parse(body);
+                return data.message || data.error || data.detail || body;
+            } catch {
+                return body;
+            }
+        }
+
+        async function loadApiConfig() {
+            const response = await fetch("../url.json", {
+                headers: { "Accept": "application/json" }
+            });
+            if (!response.ok) {
+                throw new Error(`Could not load url.json: HTTP ${response.status} (${response.statusText})`);
+            }
+            const config = await response.json();
+            API_BASE_URL = normalizeBaseUrl(config.apiBaseUrl, "apiBaseUrl");
+            submitButton.disabled = false;
+            document.getElementById("submitLabel").textContent = "Create subject";
+            showStatus("Connected to the configured API.", "success");
+        }
+
+        function setMode(nextMode) {
+            mode = nextMode;
+            const isEditing = mode === "edit";
+            createButton.classList.toggle("active", !isEditing);
+            createButton.setAttribute("aria-pressed", String(!isEditing));
+            editButton.classList.toggle("active", isEditing);
+            editButton.setAttribute("aria-pressed", String(isEditing));
+            pickerGroup.hidden = !isEditing;
+            document.getElementById("pageTitle").textContent = isEditing ? "Edit a subject" : "Create a subject";
+            document.getElementById("submitLabel").textContent = isEditing ? "Save changes" : "Create subject";
+            codeInput.readOnly = false;
+
+            if (isEditing) {
+                loadSelectedSubject();
+            } else {
+                form.reset();
+                codeInput.focus();
+            }
+        }
+
+        function loadSelectedSubject() {
+            const subject = subjects.find(item => item.subjectCode === picker.value);
+            if (!subject) {
+                return;
+            }
+            codeInput.value = subject.subjectCode;
+            nameInput.value = subject.name;
+            orderInput.value = subject.displayOrder;
+        }
+
+        subjects.forEach(subject => {
+            const option = document.createElement("option");
+            option.value = subject.subjectCode;
+            option.textContent = `${subject.displayOrder}. ${subject.name}`;
+            picker.append(option);
+        });
+
+        const subjectCodeFromUrl = new URLSearchParams(window.location.search).get("subjectCode");
+        if (subjectCodeFromUrl && subjects.some(subject => subject.subjectCode === subjectCodeFromUrl)) {
+            picker.value = subjectCodeFromUrl;
+            setMode("edit");
+        }
+
+        createButton.addEventListener("click", () => setMode("create"));
+        editButton.addEventListener("click", () => setMode("edit"));
+        picker.addEventListener("change", loadSelectedSubject);
+        document.getElementById("resetButton").addEventListener("click", () => {
+            if (mode === "edit") {
+                loadSelectedSubject();
+            } else {
+                form.reset();
+            }
+        });
+
+        form.addEventListener("submit", event => {
+            event.preventDefault();
+            if (!form.reportValidity()) {
+                return;
+            }
+            if (mode !== "create") {
+                showStatus("Subject updates are not connected yet. Switch to Create new to save a subject.", "warning");
+                return;
+            }
+
+            createSubject();
+        });
+
+        async function createSubject() {
+            const subject = {
+                subjectCode: codeInput.value.trim(),
+                name: nameInput.value.trim(),
+                displayOrder: Number(orderInput.value)
+            };
+            submitButton.disabled = true;
+            showStatus("Saving subject...", "info");
+
+            try {
+                const response = await fetch(`${API_BASE_URL}/subjects`, {
+                    method: "POST",
+                    headers: {
+                        "Accept": "application/json",
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({ subjects: [subject] })
+                });
+                if (!response.ok) {
+                    throw new Error(await readApiError(response));
+                }
+                showStatus("Subject created successfully.", "success");
+                form.reset();
+            } catch (error) {
+                console.error("Failed to create subject:", error);
+                showStatus(`Could not create subject: ${error.message}`, "danger");
+            } finally {
+                submitButton.disabled = false;
+            }
+        }
+
+        loadApiConfig().catch(error => {
+            console.error("Failed to load API configuration:", error);
+            showStatus(`Could not connect to the API configuration: ${error.message}`, "danger");
+        });
+    </script>
+</body>
+</html>
