@@ -651,6 +651,7 @@
         let API_BASE_URL = "";
         let STORAGE_BASE_URL = "";
         let MODULES_BASE_URL = "";
+        let API_FIELDS = null;
 
         let subjectsList = [];
         let activeSubjectId = null;
@@ -692,7 +693,18 @@
         }
 
         function getDisplayName(item) {
-            return item?.title || item?.name || item?.code || "Untitled";
+            const topicFields = API_FIELDS && API_FIELDS.topic ? API_FIELDS.topic.fields : {};
+            const moduleFields = API_FIELDS && API_FIELDS.module ? API_FIELDS.module.fields : {};
+            return item?.[topicFields.title] || item?.[topicFields.name] ||
+                item?.[moduleFields.name] || item?.[moduleFields.code] || "Untitled";
+        }
+
+        function getSubjectName(subject) {
+            return subject?.[API_FIELDS.subject.fields.name] || "Untitled";
+        }
+
+        function getSubjectCode(subject) {
+            return subject?.[API_FIELDS.subject.fields.code] || "";
         }
 
         async function fetchWithTimeout(url, timeoutMs = 5000) {
@@ -740,6 +752,19 @@
                 }
 
                 const config = await response.json();
+                const fieldsResponse = await fetchWithTimeout("./api-fields.json");
+                if (!fieldsResponse.ok) {
+                    throw new Error(`Could not load api-fields.json: HTTP ${fieldsResponse.status} (${fieldsResponse.statusText})`);
+                }
+                API_FIELDS = await fieldsResponse.json();
+                if (!API_FIELDS.subject?.collectionProperty || !API_FIELDS.subject?.responseListProperty ||
+                    !API_FIELDS.subject?.fields?.name || !API_FIELDS.subject?.fields?.code ||
+                    !API_FIELDS.module?.collectionProperty || !API_FIELDS.module?.responseListProperty ||
+                    !API_FIELDS.module?.fields?.name || !API_FIELDS.module?.fields?.code ||
+                    !API_FIELDS.topic?.collectionProperty || !API_FIELDS.topic?.responseListProperty ||
+                    !API_FIELDS.topic?.fields?.title) {
+                    throw new Error("api-fields.json has incomplete field mappings");
+                }
                 API_BASE_URL = normalizeBaseUrl(config.apiBaseUrl, "apiBaseUrl");
                 STORAGE_BASE_URL = normalizeBaseUrl(config.storageBaseUrl, "storageBaseUrl");
                 MODULES_BASE_URL = normalizeBaseUrl(config.modulesBaseUrl, "modulesBaseUrl");
@@ -782,7 +807,7 @@
                 }
 
                 const data = await response.json();
-                subjectsList = extractList(data, ["subjects", "data"]);
+                subjectsList = extractList(data, [API_FIELDS.subject.responseListProperty, "data"]);
 
                 const totalCount = typeof data.totalSubject === "number"
                     ? data.totalSubject
@@ -835,7 +860,10 @@
                     modulesCache[subjectId] = [];
                 } else {
                     const data = await response.json();
-                    const modules = extractList(data, ["modules", "data"]);
+                    const modules = extractList(
+                        data,
+                        [API_FIELDS.module.responseListProperty, "data"]
+                    );
                     modulesCache[subjectId] = modules;
 
                     // If backend already embeds topics inside each module DTO, cache them immediately
@@ -871,7 +899,10 @@
                     topicsCache[moduleId] = [];
                 } else {
                     const data = await response.json();
-                    topicsCache[moduleId] = extractList(data, ["topics", "data"]);
+                    topicsCache[moduleId] = extractList(
+                        data,
+                        [API_FIELDS.topic.responseListProperty, "data"]
+                    );
                 }
             } catch (error) {
                 console.warn(`Could not fetch topics for module ${moduleId}:`, error);
@@ -899,12 +930,14 @@
             activeModuleId = null;
             activeTopicId = null;
 
-            updateBreadcrumb([subject.name]);
-            document.getElementById("topicTitle").textContent = subject.name;
-            document.getElementById("topicCodeBadge").textContent = `SUBJECT • ${subject.code}`;
+            const subjectName = getSubjectName(subject);
+            const subjectCode = getSubjectCode(subject);
+            updateBreadcrumb([subjectName]);
+            document.getElementById("topicTitle").textContent = subjectName;
+            document.getElementById("topicCodeBadge").textContent = `SUBJECT • ${subjectCode}`;
             document.getElementById("topicStatusText").textContent = `Subject ID: ${subject.id}`;
             document.getElementById("articleBody").innerHTML = `
-                <p>Browse modules and structured study topics under <strong>${escapeHtml(subject.name)}</strong> (<code>${escapeHtml(subject.code)}</code>).</p>
+                <p>Browse modules and structured study topics under <strong>${escapeHtml(subjectName)}</strong> (<code>${escapeHtml(subjectCode)}</code>).</p>
                 <h2>Modules</h2>
                 <p>Select a module from the left curriculum tree to view its topics.</p>
             `;
@@ -938,14 +971,16 @@
 
             if (!autoOpenFirstTopic) {
                 activeTopicId = null;
-                updateBreadcrumb([subject.name, modName]);
+                const subjectName = getSubjectName(subject);
+                updateBreadcrumb([subjectName, modName]);
                 document.getElementById("topicTitle").textContent = modName;
-                const moduleCode = mod.moduleCode || mod.code;
+                const moduleFields = API_FIELDS.module.fields;
+                const moduleCode = mod[moduleFields.code];
                 document.getElementById("topicCodeBadge").textContent = moduleCode ? `MODULE • ${moduleCode}` : `MODULE`;
                 document.getElementById("topicStatusText").textContent =
-                    mod.description ? mod.description : `Module under ${subject.name}`;
+                    mod[moduleFields.description] ? mod[moduleFields.description] : `Module under ${subjectName}`;
                 document.getElementById("articleBody").innerHTML = `
-                    <p>${escapeHtml(mod.description || `Explore topics inside ${modName}.`)}</p>
+                    <p>${escapeHtml(mod[moduleFields.description] || `Explore topics inside ${modName}.`)}</p>
                     <h2>Topics</h2>
                     <p>Select any topic under <strong>${escapeHtml(modName)}</strong> in the left sidebar to read the full lesson.</p>
                 `;
@@ -974,7 +1009,7 @@
             const modName = getDisplayName(mod);
             const topicName = getDisplayName(topic);
 
-            updateBreadcrumb([subject.name, modName, topicName]);
+            updateBreadcrumb([getSubjectName(subject), modName, topicName]);
             document.getElementById("topicTitle").textContent = topicName;
             document.getElementById("topicCodeBadge").textContent = topic.status || "PUBLISHED";
             document.getElementById("topicStatusText").textContent =
@@ -1055,7 +1090,7 @@
 
             subjectsList.forEach(subject => {
                 const link = document.createElement("a");
-                link.textContent = subject.name;
+                link.textContent = getSubjectName(subject);
                 link.dataset.subjectId = String(subject.id);
                 if (String(headerSubjectFilter) === String(subject.id)) {
                     link.classList.add("active");
@@ -1084,8 +1119,8 @@
                 if (!query) return true;
 
                 const subjectMatches =
-                    subject.name.toLowerCase().includes(query) ||
-                    subject.code.toLowerCase().includes(query);
+                    getSubjectName(subject).toLowerCase().includes(query) ||
+                    getSubjectCode(subject).toLowerCase().includes(query);
 
                 const cachedModules = modulesCache[subject.id] || [];
                 const moduleOrTopicMatches = cachedModules.some(mod => {
@@ -1114,8 +1149,8 @@
                 subjectBtn.className = "subject-button" + (isSubjectActive ? " active" : "");
                 subjectBtn.innerHTML = `
                     <span class="d-flex align-items-center">
-                        <span>${escapeHtml(subject.name)}</span>
-                        <span class="subject-code-tag">${escapeHtml(subject.code)}</span>
+                        <span>${escapeHtml(getSubjectName(subject))}</span>
+                        <span class="subject-code-tag">${escapeHtml(getSubjectCode(subject))}</span>
                     </span>
                     <i class="bi ${isSubjectExpanded ? "bi-chevron-down" : "bi-chevron-right"}"></i>
                 `;
@@ -1149,7 +1184,8 @@
                 ? modules
                 : modules.filter(mod => {
                     const modMatches = getDisplayName(mod).toLowerCase().includes(query);
-                    const subMatches = subject.name.toLowerCase().includes(query) || subject.code.toLowerCase().includes(query);
+                    const subMatches = getSubjectName(subject).toLowerCase().includes(query) ||
+                        getSubjectCode(subject).toLowerCase().includes(query);
                     const topicMatches = (topicsCache[mod.id] || []).some(t =>
                         getDisplayName(t).toLowerCase().includes(query)
                     );
@@ -1205,12 +1241,22 @@
                 : topics.filter(t => {
                     const tMatch = getDisplayName(t).toLowerCase().includes(query);
                     const mMatch = getDisplayName(mod).toLowerCase().includes(query);
-                    const sMatch = subject.name.toLowerCase().includes(query) || subject.code.toLowerCase().includes(query);
+                    const sMatch = getSubjectName(subject).toLowerCase().includes(query) ||
+                        getSubjectCode(subject).toLowerCase().includes(query);
                     return tMatch || mMatch || sMatch;
                 });
 
             if (visibleTopics.length === 0) {
-                container.innerHTML = `<div class="sidebar-info-msg topic-level">No topics added yet</div>`;
+                const emptyMessage = document.createElement("div");
+                emptyMessage.className = "sidebar-info-msg topic-level";
+                emptyMessage.textContent = "No topics added yet";
+
+                const addTopicLink = document.createElement("a");
+                addTopicLink.className = "topic-link small text-success fw-semibold";
+                addTopicLink.href = `topic/form.html?subjectId=${encodeURIComponent(subject.id)}&moduleId=${encodeURIComponent(mod.id)}`;
+                addTopicLink.textContent = "Add topic";
+
+                container.append(emptyMessage, addTopicLink);
                 return;
             }
 

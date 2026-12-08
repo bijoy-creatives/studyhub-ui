@@ -1,0 +1,36 @@
+{
+  "subject": {
+    "collectionProperty": "subjects",
+    "responseListProperty": "data",
+    "fields": {
+      "id": "id",
+      "code": "subjectCode",
+      "name": "name",
+      "displayOrder": "displayOrder"
+    }
+  },
+  "module": {
+    "collectionProperty": "modules",
+    "responseListProperty": "modules",
+    "fields": {
+      "id": "id",
+      "code": "moduleCode",
+      "name": "name",
+      "title": "title",
+      "description": "description",
+      "displayOrder": "displayOrder"
+    }
+  },
+  "topic": {
+    "collectionProperty": "topics",
+    "responseListProperty": "topics",
+    "fields": {
+      "id": "id",
+      "code": "topicCode",
+      "name": "name",
+      "title": "title",
+      "description": "description",
+      "displayOrder": "displayOrder"
+    }
+  }
+}

@@ -38,17 +38,29 @@
             <form id="topicForm">
                 <div class="row g-3">
                     <div class="col-12">
-                        <label class="form-label" for="moduleId">Module ID</label>
-                        <input class="form-control" id="moduleId" name="moduleId" type="number" min="1" step="1" required>
-                        <div class="form-text">Use the ID of the module that owns this topic.</div>
+                        <label class="form-label" for="subjectId">Subject</label>
+                        <select class="form-select" id="subjectId" name="subjectId" required disabled>
+                            <option value="">Loading subjects...</option>
+                        </select>
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label" for="moduleId">Module</label>
+                        <select class="form-select" id="moduleId" name="moduleId" required disabled>
+                            <option value="">Choose a subject first</option>
+                        </select>
                     </div>
                     <div class="col-12 col-sm-6">
-                        <label class="form-label" for="code">Topic code <span class="text-secondary fw-normal">(optional)</span></label>
-                        <input class="form-control" id="code" name="code" type="text" autocomplete="off">
+                        <label class="form-label" for="topicCode">Topic code <span class="text-secondary fw-normal">(optional)</span></label>
+                        <input class="form-control" id="topicCode" name="topicCode" type="text" autocomplete="off">
                     </div>
                     <div class="col-12 col-sm-6">
                         <label class="form-label" for="title">Topic title</label>
                         <input class="form-control" id="title" name="title" type="text" required>
+                    </div>
+                    <div class="col-12 col-sm-6">
+                        <label class="form-label" for="displayOrder">Display order</label>
+                        <input class="form-control" id="displayOrder" name="displayOrder" type="number"
+                               min="0" step="1" value="0" required>
                     </div>
                     <div class="col-12">
                         <label class="form-label" for="description">Description <span class="text-secondary fw-normal">(optional)</span></label>
@@ -57,39 +69,258 @@
                 </div>
                 <div class="d-flex justify-content-end gap-2 mt-4">
                     <button class="btn btn-outline-secondary" type="reset" id="clearButton">Clear form</button>
-                    <button class="btn btn-primary px-4" type="submit">Preview topic</button>
+                    <button class="btn btn-primary px-4" id="submitButton" type="submit" disabled>Loading API...</button>
                 </div>
             </form>
             <div class="alert alert-info mt-4 mb-0" role="note">
-                This is a UI preview only; it does not save to the backend.
+                Topics are created under the selected module using the REST API.
             </div>
-        </section>
-
-        <section class="preview-card" id="previewCard" aria-live="polite">
-            <h2 class="h6">Topic JSON preview</h2>
-            <pre id="topicPreview"></pre>
+            <div class="alert mt-3 mb-0" id="formStatus" role="status" aria-live="polite" hidden></div>
         </section>
     </main>
     <script>
         const form = document.getElementById("topicForm");
-        const previewCard = document.getElementById("previewCard");
+        const subjectSelect = document.getElementById("subjectId");
+        const moduleSelect = document.getElementById("moduleId");
+        const submitButton = document.getElementById("submitButton");
+        const formStatus = document.getElementById("formStatus");
+        let API_BASE_URL = "";
+        let MODULES_BASE_URL = "";
+        let API_FIELDS = null;
 
-        form.addEventListener("submit", event => {
+        function extractList(data, keys) {
+            if (Array.isArray(data)) return data;
+            if (data && typeof data === "object") {
+                for (const key of keys) {
+                    if (Array.isArray(data[key])) return data[key];
+                }
+            }
+            return [];
+        }
+
+        function showStatus(message, type) {
+            formStatus.textContent = message;
+            formStatus.className = `alert alert-${type} mt-3 mb-0`;
+            formStatus.hidden = false;
+        }
+
+        function normalizeBaseUrl(value, name) {
+            if (typeof value !== "string" || !value.trim()) {
+                throw new Error(`Missing or invalid ${name} in url.json`);
+            }
+            const url = new URL(value.trim(), window.location.href);
+            if (url.protocol !== "http:" && url.protocol !== "https:") {
+                throw new Error(`${name} in url.json must use HTTP or HTTPS`);
+            }
+            return url.href.replace(/\/+$/, "");
+        }
+
+        async function readApiError(response) {
+            const body = await response.text();
+            if (!body) return `HTTP ${response.status} (${response.statusText})`;
+            try {
+                const data = JSON.parse(body);
+                return data.message || data.error || data.detail || body;
+            } catch {
+                return body;
+            }
+        }
+
+        async function loadApiConfig() {
+            const [urlResponse, fieldsResponse] = await Promise.all([
+                fetch("../url.json", { headers: { "Accept": "application/json" } }),
+                fetch("../api-fields.json", { headers: { "Accept": "application/json" } })
+            ]);
+            if (!urlResponse.ok) {
+                throw new Error(`Could not load url.json: HTTP ${urlResponse.status} (${urlResponse.statusText})`);
+            }
+            if (!fieldsResponse.ok) {
+                throw new Error(`Could not load api-fields.json: HTTP ${fieldsResponse.status} (${fieldsResponse.statusText})`);
+            }
+            const config = await urlResponse.json();
+            API_FIELDS = await fieldsResponse.json();
+            API_BASE_URL = normalizeBaseUrl(config.apiBaseUrl, "apiBaseUrl");
+            MODULES_BASE_URL = normalizeBaseUrl(config.modulesBaseUrl, "modulesBaseUrl");
+            const subjectFields = API_FIELDS.subject && API_FIELDS.subject.fields;
+            const moduleFields = API_FIELDS.module && API_FIELDS.module.fields;
+            const topicFields = API_FIELDS.topic && API_FIELDS.topic.fields;
+            if (!API_FIELDS.subject.collectionProperty || !API_FIELDS.subject.responseListProperty || !subjectFields ||
+                !subjectFields.id || !subjectFields.code || !subjectFields.name ||
+                !API_FIELDS.module.collectionProperty || !API_FIELDS.module.responseListProperty || !moduleFields ||
+                !moduleFields.id || !moduleFields.name ||
+                !API_FIELDS.topic.collectionProperty || !API_FIELDS.topic.responseListProperty || !topicFields ||
+                !topicFields.code || !topicFields.title || !topicFields.description ||
+                !topicFields.displayOrder) {
+                throw new Error("api-fields.json has incomplete subject, module, or topic field mappings");
+            }
+
+            const subjectsResponse = await fetch(`${API_BASE_URL}/subjects`, {
+                headers: { "Accept": "application/json" }
+            });
+            if (!subjectsResponse.ok) {
+                throw new Error(`Could not load subjects: HTTP ${subjectsResponse.status} (${subjectsResponse.statusText})`);
+            }
+            const subjects = extractList(
+                await subjectsResponse.json(),
+                [API_FIELDS.subject.responseListProperty, "data"]
+            );
+            if (!subjects.length) {
+                throw new Error("No subjects are available. Create a subject before adding a topic.");
+            }
+
+            subjectSelect.replaceChildren(new Option("Choose a subject", ""));
+            subjects.forEach(subject => {
+                const subjectId = subject[subjectFields.id];
+                const subjectName = subject[subjectFields.name];
+                const subjectCode = subject[subjectFields.code];
+                if (subjectId == null || !subjectName) return;
+                subjectSelect.add(new Option(
+                    `${subjectName}${subjectCode ? ` (${subjectCode})` : ""}`,
+                    String(subjectId)
+                ));
+            });
+            if (subjectSelect.options.length < 2) {
+                throw new Error("The subject API returned no subjects with IDs.");
+            }
+            subjectSelect.disabled = false;
+            submitButton.textContent = "Create topic";
+            showStatus("Connected to the configured API.", "success");
+
+            const query = new URLSearchParams(window.location.search);
+            const initialSubjectId = query.get("subjectId");
+            const initialModuleId = query.get("moduleId");
+            if (initialSubjectId && Array.from(subjectSelect.options).some(option => option.value === initialSubjectId)) {
+                subjectSelect.value = initialSubjectId;
+                await loadModules(initialModuleId);
+            }
+        }
+
+        async function loadModules(preferredModuleId) {
+            const subjectId = subjectSelect.value;
+            moduleSelect.disabled = true;
+            moduleSelect.replaceChildren(new Option("Loading modules...", ""));
+            submitButton.disabled = true;
+            showStatus("Loading modules for the selected subject...", "info");
+
+            try {
+                const response = await fetch(
+                    `${MODULES_BASE_URL}/${encodeURIComponent(subjectId)}/modules`,
+                    { headers: { "Accept": "application/json" } }
+                );
+                if (!response.ok) {
+                    throw new Error(`Could not load modules: ${await readApiError(response)}`);
+                }
+                const modules = extractList(
+                    await response.json(),
+                    [API_FIELDS.module.responseListProperty, "data"]
+                );
+                moduleSelect.replaceChildren(new Option(
+                    modules.length ? "Choose a module" : "No modules available for this subject",
+                    ""
+                ));
+                const fields = API_FIELDS.module.fields;
+                modules.forEach(mod => {
+                    const id = mod[fields.id];
+                    const moduleName = mod[fields.name] || mod[fields.title] || "Untitled module";
+                    if (id == null) return;
+                    moduleSelect.add(new Option(moduleName, String(id)));
+                });
+                if (preferredModuleId && Array.from(moduleSelect.options).some(option => option.value === preferredModuleId)) {
+                    moduleSelect.value = preferredModuleId;
+                }
+                moduleSelect.disabled = modules.length === 0;
+                submitButton.disabled = modules.length === 0;
+                showStatus(
+                    modules.length ? "Choose the module that should contain this topic." : "Create a module before adding a topic.",
+                    modules.length ? "success" : "warning"
+                );
+            } catch (error) {
+                console.error("Failed to load modules:", error);
+                moduleSelect.replaceChildren(new Option("Could not load modules", ""));
+                showStatus(error.message, "danger");
+            }
+        }
+
+        subjectSelect.addEventListener("change", () => {
+            if (subjectSelect.value) {
+                loadModules();
+            } else {
+                moduleSelect.disabled = true;
+                moduleSelect.replaceChildren(new Option("Choose a subject first", ""));
+                submitButton.disabled = true;
+            }
+        });
+
+        form.addEventListener("reset", () => {
+            formStatus.hidden = true;
+        });
+
+        form.addEventListener("submit", async event => {
             event.preventDefault();
             if (!form.reportValidity()) return;
 
+            const moduleId = moduleSelect.value;
+            const fields = API_FIELDS.topic.fields;
             const topic = {
-                moduleId: Number(document.getElementById("moduleId").value),
-                code: document.getElementById("code").value.trim() || null,
-                title: document.getElementById("title").value.trim(),
-                description: document.getElementById("description").value.trim() || null
+                [fields.code]: document.getElementById("topicCode").value.trim() || null,
+                [fields.title]: document.getElementById("title").value.trim(),
+                [fields.description]: document.getElementById("description").value.trim() || null,
+                [fields.displayOrder]: Number(document.getElementById("displayOrder").value)
             };
-            document.getElementById("topicPreview").textContent = JSON.stringify(topic, null, 2);
-            previewCard.classList.add("visible");
-            previewCard.scrollIntoView({ behavior: "smooth", block: "nearest" });
+            submitButton.disabled = true;
+            showStatus("Saving topic...", "info");
+
+            try {
+                const response = await fetch(`${API_BASE_URL}/modules/${encodeURIComponent(moduleId)}/topics`, {
+                    method: "POST",
+                    headers: {
+                        "Accept": "application/json",
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({
+                        [API_FIELDS.topic.collectionProperty]: [topic]
+                    })
+                });
+                if (!response.ok) {
+                    throw new Error(await readApiError(response));
+                }
+
+                const verifyResponse = await fetch(`${API_BASE_URL}/modules/${encodeURIComponent(moduleId)}/topics`, {
+                    headers: { "Accept": "application/json" }
+                });
+                if (!verifyResponse.ok) {
+                    throw new Error(`Topic request was accepted, but verification failed: ${await readApiError(verifyResponse)}`);
+                }
+                const topics = extractList(
+                    await verifyResponse.json(),
+                    [API_FIELDS.topic.responseListProperty, "data"]
+                );
+                const topicIsListed = topics.some(item =>
+                    (item[fields.title] || item[fields.name]) === topic[fields.title] ||
+                    (topic[fields.code] && item[fields.code] === topic[fields.code])
+                );
+                if (!topicIsListed) {
+                    showStatus(
+                        "The API accepted the request, but this topic is not listed under the selected module. Check the topic request format with the backend.",
+                        "warning"
+                    );
+                    return;
+                }
+
+                form.reset();
+                showStatus("Topic created and verified under the selected module.", "success");
+            } catch (error) {
+                console.error("Failed to create topic:", error);
+                showStatus(`Could not create topic: ${error.message}`, "danger");
+            } finally {
+                submitButton.disabled = false;
+            }
         });
 
-        form.addEventListener("reset", () => previewCard.classList.remove("visible"));
+        loadApiConfig().catch(error => {
+            console.error("Failed to load API configuration:", error);
+            showStatus(`Could not connect to the API configuration: ${error.message}`, "danger");
+        });
     </script>
 </body>
 </html>

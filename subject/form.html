@@ -226,21 +226,8 @@
     </main>
 
     <script>
-        const subjects = [
-            { subjectCode: "PROGRAMMING-CONCEPTS", name: "Programming Concepts", displayOrder: 1 },
-            { subjectCode: "TECH-EVOLUTION", name: "Technology Evolution", displayOrder: 2 },
-            { subjectCode: "JAVA", name: "Java", displayOrder: 3 },
-            { subjectCode: "SPRING", name: "Spring Framework", displayOrder: 4 },
-            { subjectCode: "DATABASE", name: "Databases", displayOrder: 5 },
-            { subjectCode: "MICROSERVICES", name: "Microservices", displayOrder: 6 },
-            { subjectCode: "SYSTEM-DESIGN", name: "System Design", displayOrder: 7 },
-            { subjectCode: "SOFTWARE-ARCH", name: "Software Architecture", displayOrder: 8 },
-            { subjectCode: "CLOUD", name: "Cloud", displayOrder: 9 },
-            { subjectCode: "DEVOPS", name: "DevOps", displayOrder: 10 },
-            { subjectCode: "SECURITY", name: "Security", displayOrder: 11 },
-            { subjectCode: "NETWORKING", name: "Networking", displayOrder: 12 },
-            { subjectCode: "TOOLS", name: "Tools & Platforms", displayOrder: 13 }
-        ];
+        let subjects = [];
+        let API_FIELDS = null;
 
         const form = document.getElementById("subjectForm");
         const codeInput = document.getElementById("subjectCode");
@@ -272,6 +259,16 @@
             return url.href.replace(/\/+$/, "");
         }
 
+        function extractList(data, keys) {
+            if (Array.isArray(data)) return data;
+            if (data && typeof data === "object") {
+                for (const key of keys) {
+                    if (Array.isArray(data[key])) return data[key];
+                }
+            }
+            return [];
+        }
+
         async function readApiError(response) {
             const body = await response.text();
             if (!body) return `HTTP ${response.status} (${response.statusText})`;
@@ -284,16 +281,55 @@
         }
 
         async function loadApiConfig() {
-            const response = await fetch("../url.json", {
+            const [urlResponse, fieldsResponse] = await Promise.all([
+                fetch("../url.json", { headers: { "Accept": "application/json" } }),
+                fetch("../api-fields.json", { headers: { "Accept": "application/json" } })
+            ]);
+            if (!urlResponse.ok) {
+                throw new Error(`Could not load url.json: HTTP ${urlResponse.status} (${urlResponse.statusText})`);
+            }
+            if (!fieldsResponse.ok) {
+                throw new Error(`Could not load api-fields.json: HTTP ${fieldsResponse.status} (${fieldsResponse.statusText})`);
+            }
+            const config = await urlResponse.json();
+            API_FIELDS = await fieldsResponse.json();
+            API_BASE_URL = normalizeBaseUrl(config.apiBaseUrl, "apiBaseUrl");
+            const subjectFields = API_FIELDS.subject && API_FIELDS.subject.fields;
+            if (!API_FIELDS.subject.collectionProperty || !API_FIELDS.subject.responseListProperty || !subjectFields ||
+                !subjectFields.id || !subjectFields.code || !subjectFields.name || !subjectFields.displayOrder) {
+                throw new Error("api-fields.json has incomplete subject field mappings");
+            }
+
+            const subjectsResponse = await fetch(`${API_BASE_URL}/subjects`, {
                 headers: { "Accept": "application/json" }
             });
-            if (!response.ok) {
-                throw new Error(`Could not load url.json: HTTP ${response.status} (${response.statusText})`);
+            if (!subjectsResponse.ok) {
+                throw new Error(`Could not load subjects: HTTP ${subjectsResponse.status} (${subjectsResponse.statusText})`);
             }
-            const config = await response.json();
-            API_BASE_URL = normalizeBaseUrl(config.apiBaseUrl, "apiBaseUrl");
+            subjects = extractList(
+                await subjectsResponse.json(),
+                [API_FIELDS.subject.responseListProperty, "data"]
+            );
+            picker.replaceChildren(new Option("Choose a subject", ""));
+            subjects.forEach(subject => {
+                const code = subject[subjectFields.code];
+                const name = subject[subjectFields.name];
+                if (subject[subjectFields.id] == null || !code || !name) return;
+                picker.add(new Option(
+                    `${subject[subjectFields.displayOrder] || ""}. ${name}`.replace(/^\. /, ""),
+                    String(code)
+                ));
+            });
+
+            const subjectCodeFromUrl = new URLSearchParams(window.location.search)
+                .get(subjectFields.code);
+            if (subjectCodeFromUrl && subjects.some(subject => subject[subjectFields.code] === subjectCodeFromUrl)) {
+                picker.value = subjectCodeFromUrl;
+                setMode("edit");
+            }
             submitButton.disabled = false;
-            document.getElementById("submitLabel").textContent = "Create subject";
+            document.getElementById("submitLabel").textContent =
+                mode === "edit" ? "Save changes" : "Create subject";
             showStatus("Connected to the configured API.", "success");
         }
 
@@ -318,26 +354,14 @@
         }
 
         function loadSelectedSubject() {
-            const subject = subjects.find(item => item.subjectCode === picker.value);
+            const fields = API_FIELDS.subject.fields;
+            const subject = subjects.find(item => item[fields.code] === picker.value);
             if (!subject) {
                 return;
             }
-            codeInput.value = subject.subjectCode;
-            nameInput.value = subject.name;
-            orderInput.value = subject.displayOrder;
-        }
-
-        subjects.forEach(subject => {
-            const option = document.createElement("option");
-            option.value = subject.subjectCode;
-            option.textContent = `${subject.displayOrder}. ${subject.name}`;
-            picker.append(option);
-        });
-
-        const subjectCodeFromUrl = new URLSearchParams(window.location.search).get("subjectCode");
-        if (subjectCodeFromUrl && subjects.some(subject => subject.subjectCode === subjectCodeFromUrl)) {
-            picker.value = subjectCodeFromUrl;
-            setMode("edit");
+            codeInput.value = subject[fields.code];
+            nameInput.value = subject[fields.name];
+            orderInput.value = subject[fields.displayOrder];
         }
 
         createButton.addEventListener("click", () => setMode("create"));
@@ -365,10 +389,11 @@
         });
 
         async function createSubject() {
+            const fields = API_FIELDS.subject.fields;
             const subject = {
-                subjectCode: codeInput.value.trim(),
-                name: nameInput.value.trim(),
-                displayOrder: Number(orderInput.value)
+                [fields.code]: codeInput.value.trim(),
+                [fields.name]: nameInput.value.trim(),
+                [fields.displayOrder]: Number(orderInput.value)
             };
             submitButton.disabled = true;
             showStatus("Saving subject...", "info");
@@ -380,7 +405,7 @@
                         "Accept": "application/json",
                         "Content-Type": "application/json"
                     },
-                    body: JSON.stringify({ subjects: [subject] })
+                    body: JSON.stringify({ [API_FIELDS.subject.collectionProperty]: [subject] })
                 });
                 if (!response.ok) {
                     throw new Error(await readApiError(response));

@@ -52,6 +52,11 @@
                         <label class="form-label" for="name">Module name</label>
                         <input class="form-control" id="name" name="name" type="text" required>
                     </div>
+                    <div class="col-12 col-sm-6">
+                        <label class="form-label" for="displayOrder">Display order</label>
+                        <input class="form-control" id="displayOrder" name="displayOrder" type="number"
+                               min="0" step="1" value="0" required>
+                    </div>
                     <div class="col-12">
                         <label class="form-label" for="description">Description <span class="text-secondary fw-normal">(optional)</span></label>
                         <textarea class="form-control" id="description" name="description" rows="3"></textarea>
@@ -75,6 +80,7 @@
         const subjectSelect = document.getElementById("subjectId");
         let API_BASE_URL = "";
         let MODULES_BASE_URL = "";
+        let API_FIELDS = null;
 
         function extractList(data, keys) {
             if (Array.isArray(data)) return data;
@@ -115,15 +121,29 @@
         }
 
         async function loadApiConfig() {
-            const response = await fetch("../url.json", {
-                headers: { "Accept": "application/json" }
-            });
-            if (!response.ok) {
-                throw new Error(`Could not load url.json: HTTP ${response.status} (${response.statusText})`);
+            const [urlResponse, fieldsResponse] = await Promise.all([
+                fetch("../url.json", { headers: { "Accept": "application/json" } }),
+                fetch("../api-fields.json", { headers: { "Accept": "application/json" } })
+            ]);
+            if (!urlResponse.ok) {
+                throw new Error(`Could not load url.json: HTTP ${urlResponse.status} (${urlResponse.statusText})`);
             }
-            const config = await response.json();
+            if (!fieldsResponse.ok) {
+                throw new Error(`Could not load api-fields.json: HTTP ${fieldsResponse.status} (${fieldsResponse.statusText})`);
+            }
+            const config = await urlResponse.json();
+            API_FIELDS = await fieldsResponse.json();
             API_BASE_URL = normalizeBaseUrl(config.apiBaseUrl, "apiBaseUrl");
             MODULES_BASE_URL = normalizeBaseUrl(config.modulesBaseUrl, "modulesBaseUrl");
+            const subjectFields = API_FIELDS.subject && API_FIELDS.subject.fields;
+            const moduleFields = API_FIELDS.module && API_FIELDS.module.fields;
+            if (!API_FIELDS.subject.collectionProperty || !API_FIELDS.subject.responseListProperty || !subjectFields ||
+                !subjectFields.id || !subjectFields.code || !subjectFields.name ||
+                !API_FIELDS.module.collectionProperty || !API_FIELDS.module.responseListProperty || !moduleFields ||
+                !moduleFields.id || !moduleFields.code || !moduleFields.name ||
+                !moduleFields.description || !moduleFields.displayOrder) {
+                throw new Error("api-fields.json has incomplete subject or module field mappings");
+            }
 
             const subjectsResponse = await fetch(`${API_BASE_URL}/subjects`, {
                 headers: { "Accept": "application/json" }
@@ -132,17 +152,23 @@
                 throw new Error(`Could not load subjects: HTTP ${subjectsResponse.status} (${subjectsResponse.statusText})`);
             }
             const subjectsData = await subjectsResponse.json();
-            const subjects = extractList(subjectsData, ["subjects", "data"]);
+            const subjects = extractList(
+                subjectsData,
+                [API_FIELDS.subject.responseListProperty, "data"]
+            );
             if (subjects.length === 0) {
                 throw new Error("No subjects are available. Create a subject before adding a module.");
             }
 
             subjectSelect.replaceChildren(new Option("Choose a subject", ""));
             subjects.forEach(subject => {
-                if (subject.id == null || !subject.name) return;
+                const subjectId = subject[subjectFields.id];
+                const subjectName = subject[subjectFields.name];
+                const subjectCode = subject[subjectFields.code];
+                if (subjectId == null || !subjectName) return;
                 const option = new Option(
-                    `${subject.name}${subject.subjectCode ? ` (${subject.subjectCode})` : ""}`,
-                    String(subject.id)
+                    `${subjectName}${subjectCode ? ` (${subjectCode})` : ""}`,
+                    String(subjectId)
                 );
                 subjectSelect.add(option);
             });
@@ -166,10 +192,12 @@
             }
 
             const subjectId = subjectSelect.value;
+            const fields = API_FIELDS.module.fields;
             const module = {
-                moduleCode: document.getElementById("code").value.trim() || null,
-                name: document.getElementById("name").value.trim(),
-                description: document.getElementById("description").value.trim() || null
+                [fields.code]: document.getElementById("code").value.trim() || null,
+                [fields.name]: document.getElementById("name").value.trim(),
+                [fields.description]: document.getElementById("description").value.trim() || null,
+                [fields.displayOrder]: Number(document.getElementById("displayOrder").value)
             };
             submitButton.disabled = true;
             showStatus("Saving module...", "info");
@@ -183,7 +211,9 @@
                             "Accept": "application/json",
                             "Content-Type": "application/json"
                         },
-                        body: JSON.stringify({ modules: [module] })
+                        body: JSON.stringify({
+                            [API_FIELDS.module.collectionProperty]: [module]
+                        })
                     }
                 );
                 if (!response.ok) {
@@ -197,10 +227,13 @@
                 if (!verifyResponse.ok) {
                     throw new Error(`Module request was accepted, but verification failed: ${await readApiError(verifyResponse)}`);
                 }
-                const createdModules = extractList(await verifyResponse.json(), ["modules", "data"]);
+                const createdModules = extractList(
+                    await verifyResponse.json(),
+                    [API_FIELDS.module.responseListProperty, "data"]
+                );
                 const moduleIsListed = createdModules.some(item =>
-                    (item.name || item.title || item.moduleName) === module.name ||
-                    (module.moduleCode && (item.moduleCode || item.code) === module.moduleCode)
+                    (item[fields.name] || item[fields.title]) === module[fields.name] ||
+                    (module[fields.code] && item[fields.code] === module[fields.code])
                 );
                 if (!moduleIsListed) {
                     showStatus(
