@@ -3,84 +3,137 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Create Module | StudyHub</title>
+    <title>Manage Modules | StudyHub</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <style>
         body { margin: 0; background: #f8faf9; color: #282a35; font-family: Arial, Helvetica, sans-serif; }
         .top-header { min-height: 60px; padding: 0 24px; display: flex; align-items: center; border-bottom: 1px solid #e5e7eb; background: #fff; }
         .brand { color: #04aa6d; font-size: 24px; font-weight: 700; text-decoration: none; }
         .brand span { color: #282a35; }
-        .page-content { max-width: 760px; margin: 0 auto; padding: 40px 20px; }
-        .form-card { margin-top: 24px; padding: 28px; border: 1px solid #e5e7eb; border-radius: 12px; background: #fff; box-shadow: 0 8px 24px rgb(40 42 53 / 5%); }
+        .page-content { max-width: 1180px; margin: 0 auto; padding: 32px 20px; }
+        .management-grid { display: grid; grid-template-columns: minmax(280px, 360px) minmax(0, 1fr); gap: 24px; margin-top: 24px; }
+        .form-card, .table-card { border: 1px solid #e5e7eb; border-radius: 12px; background: #fff; box-shadow: 0 8px 24px rgb(40 42 53 / 5%); }
+        .form-card { padding: 24px; align-self: start; }
+        .table-card { overflow: hidden; }
+        .table-card-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 18px 20px; border-bottom: 1px solid #e5e7eb; }
         .form-label { font-weight: 600; }
-        .form-control { min-height: 44px; border-color: #d1d5db; }
-        .form-control:focus { border-color: #04aa6d; box-shadow: 0 0 0 .2rem rgb(4 170 109 / 15%); }
+        .form-control, .form-select { min-height: 42px; border-color: #d1d5db; }
+        .form-control:focus, .form-select:focus { border-color: #04aa6d; box-shadow: 0 0 0 .2rem rgb(4 170 109 / 15%); }
         .btn-primary { border-color: #04aa6d; background: #04aa6d; }
         .btn-primary:hover { border-color: #059862; background: #059862; }
-        .preview-card { display: none; margin-top: 20px; }
-        .preview-card.visible { display: block; }
-        .preview-card pre { margin: 0; padding: 16px; overflow-x: auto; border-radius: 8px; background: #f3f4f6; font-size: 13px; }
-        @media (max-width: 576px) { .form-card { padding: 20px; } .top-header { padding: 0 16px; } }
+        .module-table { margin: 0; }
+        .module-table th { background: #f9fafb; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: #6b7280; white-space: nowrap; }
+        .module-table td { vertical-align: middle; }
+        .module-table tbody tr:hover { background: #f4faf7; }
+        .actions { display: flex; justify-content: flex-end; gap: 6px; white-space: nowrap; }
+        .empty-state { padding: 36px 20px; text-align: center; color: #6b7280; }
+        @media (max-width: 900px) {
+            .management-grid { grid-template-columns: 1fr; }
+            .form-card { position: static; }
+        }
+        @media (max-width: 576px) {
+            .page-content { padding: 20px 12px; }
+            .top-header { padding: 0 16px; }
+            .table-card-header { align-items: flex-start; flex-direction: column; }
+        }
     </style>
 </head>
 <body>
     <header class="top-header">
         <a class="brand" href="../index.html">Study<span>Hub</span></a>
     </header>
+
     <main class="page-content">
         <p class="text-uppercase fw-bold small mb-1" style="color:#059862;letter-spacing:.08em">Curriculum management</p>
-        <h1 class="h2 fw-bold">Create a module</h1>
-        <p class="text-secondary">Add a module under a subject.</p>
+        <h1 class="h2 fw-bold" id="pageTitle">Manage modules</h1>
+        <p class="text-secondary mb-0">Add, edit, or delete modules under a subject.</p>
 
-        <section class="form-card" aria-labelledby="moduleFormHeading">
-            <h2 class="h5 mb-1" id="moduleFormHeading">Module details</h2>
-            <p class="text-secondary small mb-4">Provide the parent subject ID and the module information.</p>
-            <form id="moduleForm">
-                <div class="row g-3">
-                    <div class="col-12">
+        <div class="management-grid">
+            <section class="form-card" aria-labelledby="moduleFormHeading">
+                <div class="d-flex align-items-center justify-content-between mb-3">
+                    <h2 class="h5 mb-0" id="moduleFormHeading">Add module</h2>
+                    <button class="btn btn-sm btn-outline-secondary" type="button" id="cancelEditButton" hidden>Cancel</button>
+                </div>
+
+                <form id="moduleForm">
+                    <div class="mb-3">
                         <label class="form-label" for="subjectId">Subject</label>
-                        <select class="form-select" id="subjectId" name="subjectId" required disabled>
+                        <select class="form-select" id="subjectId" required disabled>
                             <option value="">Loading subjects...</option>
                         </select>
-                        <div class="form-text">Choose the subject that should contain this module.</div>
                     </div>
-                    <div class="col-12 col-sm-6">
-                        <label class="form-label" for="code">Module code <span class="text-secondary fw-normal">(optional)</span></label>
-                        <input class="form-control" id="code" name="code" type="text" autocomplete="off">
+                    <div class="mb-3">
+                        <label class="form-label" for="code">Module code</label>
+                        <input class="form-control" id="code" type="text" autocomplete="off" placeholder="e.g. HTML-BASICS">
                     </div>
-                    <div class="col-12 col-sm-6">
+                    <div class="mb-3">
                         <label class="form-label" for="name">Module name</label>
-                        <input class="form-control" id="name" name="name" type="text" required>
+                        <input class="form-control" id="name" type="text" required placeholder="Enter module name">
                     </div>
-                    <div class="col-12 col-sm-6">
+                    <div class="mb-3">
                         <label class="form-label" for="displayOrder">Display order</label>
-                        <input class="form-control" id="displayOrder" name="displayOrder" type="number"
-                               min="0" step="1" value="0" required>
+                        <input class="form-control" id="displayOrder" type="number" min="0" step="1" value="0" required>
                     </div>
-                    <div class="col-12">
-                        <label class="form-label" for="description">Description <span class="text-secondary fw-normal">(optional)</span></label>
-                        <textarea class="form-control" id="description" name="description" rows="3"></textarea>
+                    <div class="mb-3">
+                        <label class="form-label" for="description">Description</label>
+                        <textarea class="form-control" id="description" rows="3" placeholder="Optional description"></textarea>
+                    </div>
+                    <button class="btn btn-primary w-100" id="submitButton" type="submit" disabled>Loading API...</button>
+                </form>
+                <div class="alert mt-3 mb-0" id="formStatus" role="status" aria-live="polite" hidden></div>
+            </section>
+
+            <section class="table-card" aria-labelledby="moduleTableHeading">
+                <div class="table-card-header">
+                    <div>
+                        <h2 class="h5 mb-1" id="moduleTableHeading">Modules</h2>
+                        <p class="text-secondary small mb-0" id="moduleCount">0 modules</p>
                     </div>
                 </div>
-                <div class="d-flex justify-content-end gap-2 mt-4">
-                    <button class="btn btn-outline-secondary" type="reset" id="clearButton">Clear form</button>
-                    <button class="btn btn-primary px-4" id="submitButton" type="submit" disabled>Loading API...</button>
+                <div class="table-responsive">
+                    <table class="table module-table align-middle mb-0">
+                        <thead>
+                            <tr>
+                                <th scope="col" class="ps-3">Name</th>
+                                <th scope="col">Code</th>
+                                <th scope="col">Order</th>
+                                <th scope="col" class="text-end pe-3">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="moduleTableBody">
+                            <tr><td colspan="4"><div class="empty-state">Loading modules...</div></td></tr>
+                        </tbody>
+                    </table>
                 </div>
-            </form>
-            <div class="alert alert-info mt-4 mb-0" role="note">
-                The module is created under the selected subject using the REST API.
-            </div>
-            <div class="alert mt-3 mb-0" id="formStatus" role="status" aria-live="polite" hidden></div>
-        </section>
+            </section>
+        </div>
     </main>
+
     <script>
-        const form = document.getElementById("moduleForm");
-        const submitButton = document.getElementById("submitButton");
-        const formStatus = document.getElementById("formStatus");
-        const subjectSelect = document.getElementById("subjectId");
         let API_BASE_URL = "";
         let MODULES_BASE_URL = "";
         let API_FIELDS = null;
+        let subjects = [];
+        let modules = [];
+        let editingModule = null;
+
+        const form = document.getElementById("moduleForm");
+        const subjectSelect = document.getElementById("subjectId");
+        const codeInput = document.getElementById("code");
+        const nameInput = document.getElementById("name");
+        const orderInput = document.getElementById("displayOrder");
+        const descriptionInput = document.getElementById("description");
+        const submitButton = document.getElementById("submitButton");
+        const cancelEditButton = document.getElementById("cancelEditButton");
+        const formHeading = document.getElementById("moduleFormHeading");
+        const formStatus = document.getElementById("formStatus");
+        const moduleTableBody = document.getElementById("moduleTableBody");
+        const moduleCount = document.getElementById("moduleCount");
+
+        function escapeHtml(value) {
+            return String(value ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#039;");
+        }
 
         function extractList(data, keys) {
             if (Array.isArray(data)) return data;
@@ -92,12 +145,6 @@
             return [];
         }
 
-        function showStatus(message, type) {
-            formStatus.textContent = message;
-            formStatus.className = `alert alert-${type} mt-3 mb-0`;
-            formStatus.hidden = false;
-        }
-
         function normalizeBaseUrl(value, name) {
             if (typeof value !== "string" || !value.trim()) {
                 throw new Error(`Missing or invalid ${name} in url.json`);
@@ -107,6 +154,12 @@
                 throw new Error(`${name} in url.json must use HTTP or HTTPS`);
             }
             return url.href.replace(/\/+$/, "");
+        }
+
+        function showStatus(message, type) {
+            formStatus.textContent = message;
+            formStatus.className = `alert alert-${type} mt-3 mb-0`;
+            formStatus.hidden = false;
         }
 
         async function readApiError(response) {
@@ -125,137 +178,221 @@
                 fetch("../url.json", { headers: { "Accept": "application/json" } }),
                 fetch("../api-fields.json", { headers: { "Accept": "application/json" } })
             ]);
-            if (!urlResponse.ok) {
-                throw new Error(`Could not load url.json: HTTP ${urlResponse.status} (${urlResponse.statusText})`);
-            }
-            if (!fieldsResponse.ok) {
-                throw new Error(`Could not load api-fields.json: HTTP ${fieldsResponse.status} (${fieldsResponse.statusText})`);
-            }
+            if (!urlResponse.ok) throw new Error(`Could not load url.json: HTTP ${urlResponse.status}`);
+            if (!fieldsResponse.ok) throw new Error(`Could not load api-fields.json: HTTP ${fieldsResponse.status}`);
+
             const config = await urlResponse.json();
             API_FIELDS = await fieldsResponse.json();
             API_BASE_URL = normalizeBaseUrl(config.apiBaseUrl, "apiBaseUrl");
             MODULES_BASE_URL = normalizeBaseUrl(config.modulesBaseUrl, "modulesBaseUrl");
-            const subjectFields = API_FIELDS.subject && API_FIELDS.subject.fields;
-            const moduleFields = API_FIELDS.module && API_FIELDS.module.fields;
-            if (!API_FIELDS.subject.collectionProperty || !API_FIELDS.subject.responseListProperty || !subjectFields ||
-                !subjectFields.id || !subjectFields.code || !subjectFields.name ||
-                !API_FIELDS.module.collectionProperty || !API_FIELDS.module.responseListProperty || !moduleFields ||
-                !moduleFields.id || !moduleFields.code || !moduleFields.name ||
-                !moduleFields.description || !moduleFields.displayOrder) {
+
+            const subjectFields = API_FIELDS.subject.fields;
+            const moduleFields = API_FIELDS.module.fields;
+            if (!subjectFields?.id || !subjectFields?.name || !moduleFields?.id ||
+                !moduleFields?.name || !moduleFields?.code || !moduleFields?.description ||
+                !moduleFields?.displayOrder) {
                 throw new Error("api-fields.json has incomplete subject or module field mappings");
             }
 
-            const subjectsResponse = await fetch(`${API_BASE_URL}/subjects`, {
-                headers: { "Accept": "application/json" }
-            });
-            if (!subjectsResponse.ok) {
-                throw new Error(`Could not load subjects: HTTP ${subjectsResponse.status} (${subjectsResponse.statusText})`);
-            }
-            const subjectsData = await subjectsResponse.json();
-            const subjects = extractList(
-                subjectsData,
-                [API_FIELDS.subject.responseListProperty, "data"]
-            );
-            if (subjects.length === 0) {
-                throw new Error("No subjects are available. Create a subject before adding a module.");
-            }
+            const subjectsResponse = await fetch(`${API_BASE_URL}/subjects`, { headers: { "Accept": "application/json" } });
+            if (!subjectsResponse.ok) throw new Error(`Could not load subjects: ${await readApiError(subjectsResponse)}`);
+            subjects = extractList(await subjectsResponse.json(), [API_FIELDS.subject.responseListProperty, "data"]);
 
             subjectSelect.replaceChildren(new Option("Choose a subject", ""));
             subjects.forEach(subject => {
-                const subjectId = subject[subjectFields.id];
-                const subjectName = subject[subjectFields.name];
-                const subjectCode = subject[subjectFields.code];
-                if (subjectId == null || !subjectName) return;
-                const option = new Option(
-                    `${subjectName}${subjectCode ? ` (${subjectCode})` : ""}`,
-                    String(subjectId)
-                );
-                subjectSelect.add(option);
+                const id = subject[subjectFields.id];
+                const name = subject[subjectFields.name];
+                if (id != null && name) subjectSelect.add(new Option(name, String(id)));
             });
-            if (subjectSelect.options.length < 2) {
-                throw new Error("The subject API returned no subjects with IDs.");
-            }
+
             subjectSelect.disabled = false;
-            submitButton.disabled = false;
-            submitButton.textContent = "Create module";
-            showStatus("Connected to the configured API.", "success");
+            submitButton.disabled = true;
+            submitButton.textContent = "Choose a subject";
+
+            const subjectIdFromUrl = new URLSearchParams(window.location.search).get("subjectId");
+            if (subjectIdFromUrl && subjects.some(subject => String(subject[subjectFields.id]) === subjectIdFromUrl)) {
+                subjectSelect.value = subjectIdFromUrl;
+            }
+            await loadModules();
         }
 
-        form.addEventListener("reset", () => {
-            formStatus.hidden = true;
-        });
-
-        form.addEventListener("submit", async event => {
-            event.preventDefault();
-            if (!form.reportValidity()) {
+        async function loadModules() {
+            const subjectId = subjectSelect.value;
+            modules = [];
+            editingModule = null;
+            resetForm();
+            if (!subjectId) {
+                renderModules();
+                submitButton.disabled = true;
+                submitButton.textContent = "Choose a subject";
                 return;
             }
 
-            const subjectId = subjectSelect.value;
-            const fields = API_FIELDS.module.fields;
-            const module = {
-                [fields.code]: document.getElementById("code").value.trim() || null,
-                [fields.name]: document.getElementById("name").value.trim(),
-                [fields.description]: document.getElementById("description").value.trim() || null,
-                [fields.displayOrder]: Number(document.getElementById("displayOrder").value)
-            };
+            moduleTableBody.innerHTML = `<tr><td colspan="4"><div class="empty-state">Loading modules...</div></td></tr>`;
             submitButton.disabled = true;
-            showStatus("Saving module...", "info");
-
+            submitButton.textContent = "Loading...";
             try {
-                const response = await fetch(
-                    `${MODULES_BASE_URL}/${encodeURIComponent(subjectId)}/modules`,
-                    {
-                        method: "POST",
-                        headers: {
-                            "Accept": "application/json",
-                            "Content-Type": "application/json"
-                        },
-                        body: JSON.stringify({
-                            [API_FIELDS.module.collectionProperty]: [module]
-                        })
-                    }
-                );
-                if (!response.ok) {
-                    throw new Error(await readApiError(response));
-                }
+                const response = await fetch(`${MODULES_BASE_URL}/${encodeURIComponent(subjectId)}/modules`, {
+                    headers: { "Accept": "application/json" }
+                });
+                if (!response.ok) throw new Error(await readApiError(response));
+                modules = extractList(await response.json(), [API_FIELDS.module.responseListProperty, "data"]);
+                modules.sort((a, b) => (Number(a[API_FIELDS.module.fields.displayOrder]) || 0) - (Number(b[API_FIELDS.module.fields.displayOrder]) || 0));
+                renderModules();
+                submitButton.disabled = false;
+                submitButton.textContent = "Create module";
+            } catch (error) {
+                moduleTableBody.innerHTML = `<tr><td colspan="4"><div class="empty-state text-danger">${escapeHtml(error.message)}</div></td></tr>`;
+                moduleCount.textContent = "Unable to load modules";
+            }
+        }
 
-                const verifyResponse = await fetch(
-                    `${MODULES_BASE_URL}/${encodeURIComponent(subjectId)}/modules`,
-                    { headers: { "Accept": "application/json" } }
-                );
-                if (!verifyResponse.ok) {
-                    throw new Error(`Module request was accepted, but verification failed: ${await readApiError(verifyResponse)}`);
-                }
-                const createdModules = extractList(
-                    await verifyResponse.json(),
-                    [API_FIELDS.module.responseListProperty, "data"]
-                );
-                const moduleIsListed = createdModules.some(item =>
-                    (item[fields.name] || item[fields.title]) === module[fields.name] ||
-                    (module[fields.code] && item[fields.code] === module[fields.code])
-                );
-                if (!moduleIsListed) {
-                    showStatus(
-                        "The API accepted the request, but this module is not listed under the selected subject. Check the module request format with the backend.",
-                        "warning"
-                    );
+        function renderModules() {
+            const fields = API_FIELDS.module.fields;
+            moduleCount.textContent = `${modules.length} ${modules.length === 1 ? "module" : "modules"}`;
+            if (!modules.length) {
+                moduleTableBody.innerHTML = `<tr><td colspan="4"><div class="empty-state">No modules have been added for this subject.</div></td></tr>`;
+                return;
+            }
+
+            moduleTableBody.innerHTML = modules.map(module => {
+                const name = module[fields.name] || module[fields.title] || "Untitled";
+                const code = module[fields.code] || "-";
+                const order = module[fields.displayOrder] ?? "-";
+                return `
+                    <tr>
+                        <td class="ps-3 fw-semibold">${escapeHtml(name)}</td>
+                        <td>${escapeHtml(code)}</td>
+                        <td>${escapeHtml(order)}</td>
+                        <td class="pe-3">
+                            <div class="actions">
+                                <button type="button" class="btn btn-sm btn-outline-success" data-edit-id="${escapeHtml(module[fields.id])}">Edit</button>
+                                <button type="button" class="btn btn-sm btn-outline-danger" data-delete-id="${escapeHtml(module[fields.id])}">Delete</button>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            }).join("");
+
+            moduleTableBody.querySelectorAll("[data-edit-id]").forEach(button => {
+                button.addEventListener("click", () => startEdit(button.dataset.editId));
+            });
+            moduleTableBody.querySelectorAll("[data-delete-id]").forEach(button => {
+                button.addEventListener("click", () => deleteModule(button.dataset.deleteId));
+            });
+        }
+
+        function resetForm() {
+            editingModule = null;
+            form.reset();
+            orderInput.value = "0";
+            formHeading.textContent = "Add module";
+            cancelEditButton.hidden = true;
+            submitButton.textContent = subjectSelect.value ? "Create module" : "Choose a subject";
+            submitButton.disabled = !subjectSelect.value;
+            formStatus.hidden = true;
+        }
+
+        function startEdit(moduleId) {
+            const fields = API_FIELDS.module.fields;
+            const module = modules.find(item => String(item[fields.id]) === String(moduleId));
+            if (!module) return;
+            editingModule = module;
+            codeInput.value = module[fields.code] || "";
+            nameInput.value = module[fields.name] || module[fields.title] || "";
+            orderInput.value = module[fields.displayOrder] ?? 0;
+            descriptionInput.value = module[fields.description] || "";
+            formHeading.textContent = "Edit module";
+            cancelEditButton.hidden = false;
+            submitButton.textContent = "Update module";
+            submitButton.disabled = false;
+            form.scrollIntoView({ behavior: "smooth", block: "start" });
+            nameInput.focus();
+        }
+
+        async function requestUpdate(url, payload) {
+            return fetch(url, {
+                method: "PUT",
+                headers: { "Accept": "application/json", "Content-Type": "application/json" },
+                body: JSON.stringify(payload)
+            });
+        }
+
+        async function deleteModule(moduleId) {
+            if (!window.confirm("Delete this module?")) return;
+            const subjectId = subjectSelect.value;
+            const urls = [
+                `${MODULES_BASE_URL}/${encodeURIComponent(subjectId)}/modules/${encodeURIComponent(moduleId)}`,
+                `${API_BASE_URL}/modules/${encodeURIComponent(moduleId)}`
+            ];
+
+            for (const url of urls) {
+                const response = await fetch(url, { method: "DELETE", headers: { "Accept": "application/json" } });
+                if (response.ok || response.status === 204) {
+                    showStatus("Module deleted successfully.", "success");
+                    await loadModules();
                     return;
                 }
+                if (response.status !== 404) {
+                    showStatus(`Could not delete module: ${await readApiError(response)}`, "danger");
+                    return;
+                }
+            }
+            showStatus("Could not delete module: delete endpoint not found.", "danger");
+        }
 
-                form.reset();
-                showStatus("Module created and verified under the selected subject.", "success");
+        subjectSelect.addEventListener("change", loadModules);
+        cancelEditButton.addEventListener("click", resetForm);
+
+        form.addEventListener("submit", async event => {
+            event.preventDefault();
+            if (!form.reportValidity()) return;
+
+            const fields = API_FIELDS.module.fields;
+            const subjectId = subjectSelect.value;
+            const module = {
+                [fields.code]: codeInput.value.trim() || null,
+                [fields.name]: nameInput.value.trim(),
+                [fields.description]: descriptionInput.value.trim() || null,
+                [fields.displayOrder]: Number(orderInput.value)
+            };
+            submitButton.disabled = true;
+
+            try {
+                let response;
+                if (editingModule) {
+                    const moduleId = editingModule[fields.id];
+                    const payload = { ...module, [fields.id]: moduleId };
+                    response = await requestUpdate(
+                        `${MODULES_BASE_URL}/${encodeURIComponent(subjectId)}/modules/${encodeURIComponent(moduleId)}`,
+                        payload
+                    );
+                    if (response.status === 404) {
+                        response = await requestUpdate(`${API_BASE_URL}/modules/${encodeURIComponent(moduleId)}`, payload);
+                    }
+                    if (!response.ok) throw new Error(await readApiError(response));
+                    showStatus("Module updated successfully.", "success");
+                } else {
+                    response = await fetch(`${MODULES_BASE_URL}/${encodeURIComponent(subjectId)}/modules`, {
+                        method: "POST",
+                        headers: { "Accept": "application/json", "Content-Type": "application/json" },
+                        body: JSON.stringify({ [API_FIELDS.module.collectionProperty]: [module] })
+                    });
+                    if (!response.ok) throw new Error(await readApiError(response));
+                    showStatus("Module created successfully.", "success");
+                }
+                await loadModules();
             } catch (error) {
-                console.error("Failed to create module:", error);
-                showStatus(`Could not create module: ${error.message}`, "danger");
-            } finally {
+                console.error("Could not save module:", error);
+                showStatus(`Could not save module: ${error.message}`, "danger");
                 submitButton.disabled = false;
             }
         });
 
         loadApiConfig().catch(error => {
-            console.error("Failed to load API configuration:", error);
+            console.error("Failed to load module management:", error);
             showStatus(`Could not connect to the API configuration: ${error.message}`, "danger");
+            submitButton.disabled = true;
         });
     </script>
 </body>
