@@ -244,20 +244,6 @@
             color: #ffffff;
         }
 
-        .subject-code-tag {
-            font-size: 11px;
-            font-weight: 700;
-            padding: 2px 6px;
-            border-radius: 4px;
-            background: rgba(0, 0, 0, 0.07);
-            color: inherit;
-            margin-left: 8px;
-        }
-
-        .subject-button.active .subject-code-tag {
-            background: rgba(255, 255, 255, 0.22);
-        }
-
         /* Level 2: Module */
         .module-list {
             display: none;
@@ -555,7 +541,7 @@
             <input type="text"
                    id="globalSearch"
                    class="header-search"
-                   placeholder="Search subjects, modules, topics...">
+                   placeholder="Search subjects and modules...">
             <div class="dropdown manage-menu">
                 <button class="btn btn-outline-success dropdown-toggle" type="button"
                         id="manageMenuButton" data-bs-toggle="dropdown" aria-expanded="false">
@@ -585,7 +571,7 @@
             <div class="sidebar-search">
                 <input type="text"
                        id="sidebarSearch"
-                       placeholder="Filter subjects, modules, topics...">
+                       placeholder="Filter subjects and modules...">
             </div>
 
             <div class="navigation-list" id="navigationList">
@@ -608,7 +594,7 @@
 
             <div class="topic-meta">
                 <span class="status-badge" id="topicCodeBadge">READY</span>
-                <span id="topicStatusText">Select a subject, module, or topic from the left navigation pane</span>
+                <span id="topicStatusText">Select a subject or module from the left navigation pane</span>
             </div>
 
             <div class="nav-buttons">
@@ -621,7 +607,7 @@
             </div>
 
             <article class="article-body" id="articleBody">
-                <p>Select any subject on the left to expand its modules and topics.</p>
+                <p>Select any subject on the left to expand its modules.</p>
             </article>
 
             <div class="nav-buttons pt-3 border-top">
@@ -819,7 +805,7 @@
                 renderSidebar();
 
                 if (subjectsList.length > 0) {
-                    await handleSubjectClick(subjectsList[0], true);
+                    await handleSubjectClick(subjectsList[0], false);
                 } else {
                     navList.innerHTML = `<div class="p-3 text-muted small">No subjects available.</div>`;
                 }
@@ -931,15 +917,14 @@
             activeTopicId = null;
 
             const subjectName = getSubjectName(subject);
-            const subjectCode = getSubjectCode(subject);
             updateBreadcrumb([subjectName]);
             document.getElementById("topicTitle").textContent = subjectName;
-            document.getElementById("topicCodeBadge").textContent = `SUBJECT • ${subjectCode}`;
+            document.getElementById("topicCodeBadge").textContent = "SUBJECT";
             document.getElementById("topicStatusText").textContent = `Subject ID: ${subject.id}`;
             document.getElementById("articleBody").innerHTML = `
-                <p>Browse modules and structured study topics under <strong>${escapeHtml(subjectName)}</strong> (<code>${escapeHtml(subjectCode)}</code>).</p>
+                <p>Browse modules under <strong>${escapeHtml(subjectName)}</strong>.</p>
                 <h2>Modules</h2>
-                <p>Select a module from the left curriculum tree to view its topics.</p>
+                <p>Select a module from the left curriculum tree to view its details.</p>
             `;
             buildTableOfContents();
             updatePrevNextButtons();
@@ -947,9 +932,7 @@
 
             const modules = await fetchModulesForSubject(subject.id);
 
-            if (autoOpenFirstModule && modules.length > 0) {
-                await handleModuleClick(subject, modules[0], true);
-            }
+            // Keep the subject screen open with modules displayed underneath.
         }
 
         // 5. HANDLE MODULE CLICK
@@ -981,8 +964,8 @@
                     mod[moduleFields.description] ? mod[moduleFields.description] : `Module under ${subjectName}`;
                 document.getElementById("articleBody").innerHTML = `
                     <p>${escapeHtml(mod[moduleFields.description] || `Explore topics inside ${modName}.`)}</p>
-                    <h2>Topics</h2>
-                    <p>Select any topic under <strong>${escapeHtml(modName)}</strong> in the left sidebar to read the full lesson.</p>
+                    <h2>Module Details</h2>
+                    <p>You are viewing <strong>${escapeHtml(modName)}</strong> under <strong>${escapeHtml(subjectName)}</strong>.</p>
                 `;
                 buildTableOfContents();
                 updatePrevNextButtons();
@@ -1099,13 +1082,13 @@
                     e.preventDefault();
                     headerSubjectFilter = String(subject.id);
                     renderHeaderMenu();
-                    handleSubjectClick(subject, true);
+                    handleSubjectClick(subject, false);
                 });
                 headerMenu.appendChild(link);
             });
         }
 
-        // RENDER 3-LEVEL LEFT PANEL (SUBJECTS -> MODULES -> TOPICS)
+        // RENDER 2-LEVEL LEFT PANEL (SUBJECTS -> MODULES)
         function renderSidebar() {
             const navList = document.getElementById("navigationList");
             navList.innerHTML = "";
@@ -1119,8 +1102,7 @@
                 if (!query) return true;
 
                 const subjectMatches =
-                    getSubjectName(subject).toLowerCase().includes(query) ||
-                    getSubjectCode(subject).toLowerCase().includes(query);
+                    getSubjectName(subject).toLowerCase().includes(query);
 
                 const cachedModules = modulesCache[subject.id] || [];
                 const moduleOrTopicMatches = cachedModules.some(mod => {
@@ -1150,7 +1132,6 @@
                 subjectBtn.innerHTML = `
                     <span class="d-flex align-items-center">
                         <span>${escapeHtml(getSubjectName(subject))}</span>
-                        <span class="subject-code-tag">${escapeHtml(getSubjectCode(subject))}</span>
                     </span>
                     <i class="bi ${isSubjectExpanded ? "bi-chevron-down" : "bi-chevron-right"}"></i>
                 `;
@@ -1184,8 +1165,7 @@
                 ? modules
                 : modules.filter(mod => {
                     const modMatches = getDisplayName(mod).toLowerCase().includes(query);
-                    const subMatches = getSubjectName(subject).toLowerCase().includes(query) ||
-                        getSubjectCode(subject).toLowerCase().includes(query);
+                    const subMatches = getSubjectName(subject).toLowerCase().includes(query);
                     const topicMatches = (topicsCache[mod.id] || []).some(t =>
                         getDisplayName(t).toLowerCase().includes(query)
                     );
@@ -1199,37 +1179,19 @@
 
             visibleModules.forEach(mod => {
                 const isModActive = mod.id === activeModuleId;
-                const isModExpanded = expandedModuleIds.has(mod.id) || Boolean(query);
 
                 const modBtn = document.createElement("button");
                 modBtn.type = "button";
                 modBtn.className = "module-button" + (isModActive ? " active-module" : "");
                 modBtn.innerHTML = `
                     <span>${escapeHtml(getDisplayName(mod))}</span>
-                    <i class="bi ${isModExpanded ? "bi-chevron-down" : "bi-chevron-right"}"></i>
                 `;
                 modBtn.addEventListener("click", (e) => {
                     e.stopPropagation();
                     handleModuleClick(subject, mod, false);
                 });
 
-                const topicList = document.createElement("div");
-                topicList.className = "topic-list" + (isModExpanded ? " expanded" : "");
-
-                if (isModExpanded) {
-                    if (loadingTopics.has(mod.id)) {
-                        topicList.innerHTML = `
-                            <div class="sidebar-info-msg topic-level">
-                                <span class="spinner-border spinner-border-sm me-1"></span> Loading topics...
-                            </div>
-                        `;
-                    } else if (topicsCache[mod.id]) {
-                        renderTopics(subject, mod, topicsCache[mod.id], topicList, query);
-                    }
-                }
-
                 container.appendChild(modBtn);
-                container.appendChild(topicList);
             });
         }
 
@@ -1241,8 +1203,7 @@
                 : topics.filter(t => {
                     const tMatch = getDisplayName(t).toLowerCase().includes(query);
                     const mMatch = getDisplayName(mod).toLowerCase().includes(query);
-                    const sMatch = getSubjectName(subject).toLowerCase().includes(query) ||
-                        getSubjectCode(subject).toLowerCase().includes(query);
+                    const sMatch = getSubjectName(subject).toLowerCase().includes(query);
                     return tMatch || mMatch || sMatch;
                 });
 
