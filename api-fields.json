@@ -27,7 +27,9 @@
     "fields": {
       "id": "id",
       "code": "topicCode",
+      "slug": "slug",
       "name": "name",
+      "shortDescription": "shortDescription",
       "title": "title",
       "description": "description",
       "displayOrder": "displayOrder"
